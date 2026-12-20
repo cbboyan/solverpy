@@ -13,6 +13,8 @@ def par2score(
       # NOTE: timeouts after solving when dumping proof happen
       #       (then "runtime" might not be filled)
       return result["runtime"]
+   elif solver._limits.timeout is None:
+      return float("nan")  # no time limit (e.g. I32): PAR2 is undefined
    else:
       return 2 * solver._limits.timeout
 

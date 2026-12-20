@@ -17,6 +17,7 @@ V_STATIC = "--proof tptp -stat full --input_syntax tptp --memory_limit 2048 --ou
 V_BUILDER: "LimitBuilder" = {
    "T": "--time_limit %ss",
    "M": "--memory_limit %s",
+   "I": lambda x: f"-i {int(x) * 1000}",  # I in 10^9 instructions, -i in 10^6
 }
 
 V_PAT = re.compile(r"^% (.*): ([0-9.]*).*$", re.MULTILINE)

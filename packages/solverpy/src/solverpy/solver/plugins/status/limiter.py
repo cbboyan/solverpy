@@ -44,8 +44,9 @@ class Limiter(Decorator):
       del instance, strategy, output # unused arguments
       if (not result) or ("status" not in result) or ("runtime" not in result):
          return
-      if (result["status"] in self.timeouts) or \
-            (result["runtime"] > self.timeout):
+      if (self.timeout is not None) and \
+            ((result["status"] in self.timeouts) or \
+             (result["runtime"] > self.timeout)):
          result["runtime"] = self.timeout
       result["limit"] = self.limit
 

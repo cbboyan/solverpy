@@ -27,13 +27,20 @@ class Limits(Decorator, Translator):
      flags to the strategy string so the solver receives them as part of its
      options input.
 
-   The limit string uses the format `T<seconds>[-M<gigabytes>]`, e.g.:
+   The limit string is `-`-separated parts, each a letter and a number, e.g.:
 
    - `"T10"` — 10-second CPU/wall-clock limit
    - `"T10-M4"` — 10 seconds and 4 GB memory limit
+   - `"I32"` — 32 x 10^9 instructions (solvers that count instructions,
+     e.g. Vampire's `-i`, in millions: 32000)
+
+   A limit needs `T` or `I`.  Without `T` there is no wall-clock timeout:
+   `timeout` is `None`, runtimes are not clamped, and PAR2 is undefined.
 
    Each flag letter is mapped to a CLI template via the `builder` dict provided
-   by the concrete solver subclass.
+   by the concrete solver subclass.  An `I` limit for a solver whose builder
+   has no `I` entry is an error (it would otherwise run unlimited); an empty
+   builder only parses (e.g. a limit read back from the database).
    """
 
    def __init__(
@@ -49,9 +56,14 @@ class Limits(Decorator, Translator):
          cmdline=cmdline,
       )
       lims = {x[0]: x[1:] for x in limit.split("-") if x}
-      assert "T" in lims
-      self.timeout = int(lims["T"])
+      assert ("T" in lims) or ("I" in lims), \
+         f"solverpy: limit needs T (seconds) or I (10^9 instructions): {limit}"
+      self.timeout: int | None = int(lims["T"]) if "T" in lims else None
       self.memory = float(lims["M"]) if "M" in lims else None
+      self.instructions: int | None = int(lims["I"]) if "I" in lims else None
+      if builder and ("I" in lims) and ("I" not in builder):
+         raise Exception(
+            f"solverpy: instruction limit not supported by this solver: {limit}")
       try:
          lims = [
             build(builder[x], y) for (x, y) in lims.items() if x in builder
@@ -79,14 +91,23 @@ class Limits(Decorator, Translator):
       return self.limit
 
    def __lt__(self, other: "Limits") -> bool | None:
+      """Less in some resource this limit bounds; `None` if incomparable
+      (`other` does not bound a resource this one does, or time vs
+      instructions)."""
       if self.limit and not other.limit:
+         return None
+      if (self.timeout is None) != (other.timeout is None):
+         return None
+      if (self.instructions is None) != (other.instructions is None):
          return None
       if self.memory and not other.memory:
          return None
-      if not self.memory:
-         return (self.timeout < other.timeout)
-      else:
-         return (self.timeout < other.timeout) or (self.memory < other.memory)
+      pairs = [
+         (self.timeout, other.timeout),
+         (self.instructions, other.instructions),
+         (self.memory, other.memory),
+      ]
+      return any(a < b for (a, b) in pairs if a is not None)
 
    #def __le__(self, other):
    #   return (self.key == other.key) or (self < other)

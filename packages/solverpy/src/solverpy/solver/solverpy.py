@@ -44,7 +44,7 @@ class SolverPy(PluginSolver):
           plugins: additional plugins to register (a `Limiter` is always appended).
           **kwargs: forwarded to `PluginSolver.__init__`.
       """
-      assert limits.limit.startswith("T")
+      assert (limits.timeout is not None) or (limits.instructions is not None)
       self._limits: Limits = limits
       self._exitcode: int = -1
       self._timeouts = frozenset()
@@ -77,7 +77,8 @@ class SolverPy(PluginSolver):
             return None
       elif result["status"] in self.success:
          # the cached result is solved
-         if result["runtime"] > self._limits.timeout:
+         if (self._limits.timeout is not None) and \
+               (result["runtime"] > self._limits.timeout):
             #if result["runtime"] > self.timeout:
             # simulated timeout
             return dict(

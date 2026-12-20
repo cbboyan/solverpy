@@ -74,7 +74,7 @@ class StdinSolver(SolverPy):
       self._binary = binary
       limits = Limits(limit, builder, cmdline=cmdline, inputfile=inputfile)
       new: list["Plugin"] = [limits]
-      if wait is not None:
+      if (wait is not None) and (limits.timeout is not None):
          new.append(Timeout(limits.timeout + wait))
       if limits.memory:
          new.append(Memory(limits.memory))

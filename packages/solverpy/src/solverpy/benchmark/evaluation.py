@@ -74,6 +74,9 @@ def run(
       solvable = Solved(bid, solvedby, solver._limits.limit).cache
       if not solvable:
          return ps
+      if solver._limits.timeout is None:
+         raise ValueError(
+            f"solvedby needs a time limit (T) to simulate timeouts: {solver}")
       simulate = dict(
          status="TIMEOUT",
          runtime=solver._limits.timeout,
