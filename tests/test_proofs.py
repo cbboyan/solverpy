@@ -56,6 +56,32 @@ def test_extract_space_variants():
    assert extract(output) == ["ax1", "ax2"]
 
 
+def test_extract_quoted_lower_word_unquoted():
+   # Vampire 5 quotes every name: 'abc' is the same TPTP name as abc
+   output = ("% SZS output start P\n"
+             "file('/x/f.p','fact_0_mult_Ocommute')\n"
+             "file('/x/f.p', conj_0)\n"
+             "% SZS output end P")
+   assert extract(output) == ["fact_0_mult_Ocommute", "conj_0"]
+
+
+def test_extract_quoted_and_bare_deduplicate():
+   output = "% SZS output start P\nfile('f.p','ax1')\nfile('f.p', ax1)\n% SZS output end P"
+   assert extract(output) == ["ax1"]
+
+
+def test_extract_needed_quotes_kept():
+   output = ("% SZS output start P\n"
+             "file('f.p','Ax 1')\nfile('f.p','a\\'b')\nfile('f.p','1ax')\n"
+             "% SZS output end P")
+   assert extract(output) == ["'Ax 1'", "'a\\'b'", "'1ax'"]
+
+
+def test_extract_comma_in_file_name():
+   output = "% SZS output start P\nfile('/x/a,b.p','ax1')\n% SZS output end P"
+   assert extract(output) == ["ax1"]
+
+
 # --- integration helpers ---
 
 def _run(solver_cls, bid, problem, strategy=STRATEGY, **kwargs):

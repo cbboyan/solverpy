@@ -13,7 +13,25 @@ _SZS_PAT = re.compile(
    r"(% SZS output start[^\n]*\n.*?% SZS output end[^\n]*)",
    re.DOTALL,
 )
-_FILE_PAT = re.compile(r"file\([^,]+,\s*([^)]+)\)")
+_QUOTED = r"'(?:[^'\\]|\\.)*'"
+_FILE_PAT = re.compile(
+   rf"file\(\s*(?:{_QUOTED}|[^,'()]+)\s*,\s*({_QUOTED}|[^,()\s]+)\s*[,)]")
+_LOWER_WORD = re.compile(r"[a-z][A-Za-z0-9_]*")
+
+
+def _canonical(name: str) -> str:
+   """Return the TPTP-canonical form of a formula name.
+
+   TPTP treats ``'abc'`` and ``abc`` as the same name when ``abc`` is a lower
+   word, and provers differ in which they print (Vampire 5 quotes every name
+   in ``file(...)``, E does not).  Unquote those; a name that needs its
+   quotes keeps them.
+   """
+   if len(name) >= 2 and name[0] == name[-1] == "'":
+      inner = name[1:-1]
+      if _LOWER_WORD.fullmatch(inner):
+         return inner
+   return name
 
 
 def _szs_block(output: str) -> str | None:
@@ -26,7 +44,7 @@ def _names_from_block(block: str) -> list[str]:
    seen: set[str] = set()
    names: list[str] = []
    for name in _FILE_PAT.findall(block):
-      name = name.strip()
+      name = _canonical(name.strip())
       if name not in seen:
          seen.add(name)
          names.append(name)
