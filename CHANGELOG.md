@@ -2,7 +2,8 @@
 
 ## Unreleased changes (2026-12-25)
 
-* feat(grackle): port RamparilsTrainer and its wrapper to RamParILS 0.3 [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(grackle): add EproverHoRunner and EproverHoDomain [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(grackle): port RamparilsTrainer and its wrapper to RamParILS 0.3 [[details](https://github.com/cbboyan/solverpy/commit/adec915) | [browse](https://github.com/cbboyan/solverpy/tree/adec915)]
 * fix(grackle): picklable quality plugin; runners with a built-in domain [[details](https://github.com/cbboyan/solverpy/commit/59b33a9) | [browse](https://github.com/cbboyan/solverpy/tree/59b33a9)]
 * feat(limits): add I<n> instruction limits (n x 10^9 instructions) [[details](https://github.com/cbboyan/solverpy/commit/737976c) | [browse](https://github.com/cbboyan/solverpy/tree/737976c)]
 * fix(proofs): canonicalise quoted TPTP names in premises [[details](https://github.com/cbboyan/solverpy/commit/7842264) | [browse](https://github.com/cbboyan/solverpy/tree/7842264)]

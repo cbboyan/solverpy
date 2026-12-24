@@ -32,6 +32,12 @@ Also: replace `PYPROVE_BENCHMARKS` with `SOLVERPY_BENCHMARKS` everywhere; replac
 - [x] `tests/test_runner_vampire.py` — 23 tests
 - [x] `tests/test_runner_cvc5.py` — 25 tests
 - [x] `tests/integration/test_runners.py` — 15 integration tests that invoke real binaries (E, Vampire, Lash, Z3, CVC5); skip if binary not installed; requires `SOLVERPY_BENCHMARKS`
+- [ ] Integration tests need `SOLVERPY_BENCHMARKS` set by hand to the repo's
+  `tests/data/problems`.  Unset, or pointing at a user's own benchmark root, they fail with
+  solver errors that do not mention the cause, so nobody else can run them as they are.
+  Add a check that fails (or skips) up front with a clear message when the variable is
+  unset or the test problems are not found under it, and decide whether the tests set it
+  themselves.
 
 ## 4. Migrate trainer domains to GrackleDomain
 
@@ -56,6 +62,20 @@ Add `grackle/trainer/ramparils.py` as a drop-in alternative to `ParamilsTrainer`
 - [x] Add `grackle/trainer/ramparils.py` — `RamparilsTrainer`, `RamparilsStageTrainer`
 - [x] Add `bin/grackle-ramparils-wrapper.py` — algo wrapper using `#%# RamParIls #%#` result format
 - [x] Add `ramparils` to `pyproject.toml` dependencies
+- [x] Port `RamparilsTrainer` to the RamParILS 0.3 API: `specialize(strategy, scenario)`,
+  with `cache_db`, `cores`, logs and tuning options as scenario keys (passthrough list
+  `SCENARIO_KEYS`); per-iteration cache for staged training (the cache key ignores `fixed`)
+- [x] Wrapper speaks the 0.3 protocol: `--version` answer with `supports: version runhash`,
+  runhash on the result line, `UNKNOWN` (never silence) on any failure, shell-quoted
+  runner JSON, optional `setarch -R` prefix (`noaslr`, on by default)
+- [x] Tests: trainer/wrapper unit tests plus end-to-end runs through the real
+  `ramparils.specialize` on a fake solver (`tests/test_trainer_ramparils.py`)
+- [x] `EproverHoRunner` + `EproverHoDomain` (`runner/eprover_ho.py`,
+  `trainer/eprover/ho_full.py`): the E-HO space of the standalone RamParILS E wrapper,
+  with the same command line for every configuration
+- [x] First local end-to-end grackle run (evaluation + RamParILS training) on TH0 problems
+- [ ] `grackle-ramparils` entry point: test it installed (the tests use `python -m`)
+- [ ] Scale: grackle's JSON DBs and `attention` dict for ~100k instances (see 6e)
 
 ## 6. Migrate evaluation to solverpy
 
@@ -72,8 +92,9 @@ keys.  Export from `solverpy/solver/plugins/__init__.py`.
 
 In grackle, add `SolverPyRunner.plugin()` which extracts all needed data as plain
 primitives — `penalty` (int), `resource_key` (str|None), `success` (frozenset[str]) — and
-returns a single `Apply` instance whose lambda closes only over those primitives (no runner
-reference → fully picklable across `multiprocessing` boundaries).  Subclasses override
+returns a single `Apply` instance whose function holds only those primitives (no runner
+reference).  It is a `Quality` instance, not a lambda: a lambda never pickles, which
+broke every pool evaluation (`tests/test_runner_pickle.py`).  Subclasses override
 `plugin()` for custom logic.
 
 Add `SolverPyRunner.setup(solver)` which stores the solver and calls
