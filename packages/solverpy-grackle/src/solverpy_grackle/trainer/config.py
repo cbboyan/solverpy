@@ -15,3 +15,13 @@ class TrainerConfig(TypedDict, total=False):
    instance_budget: int | None  # per-instance time budget (None = use timeout directly)
    restarts: bool        # whether ParamILS should use restarts
    log: bool | str       # log file path or False to disable
+
+   # --- RamparilsTrainer (see trainer/ramparils.py) ---
+   wrapper: str          # wrapper command (default grackle-ramparils)
+   noaslr: bool          # run the wrapper under setarch -R (default True)
+   cache: str            # "shared" (default) or "iter"
+   cores: int            # RamParILS workers (default: grackle's cores)
+   run_obj: str          # "runtime" (default) or "quality"
+   approach: str         # "focused" (RamParILS default), "basic", "random"
+   futell: bool          # checkpoint early rejection
+   futell_checkpoint: float

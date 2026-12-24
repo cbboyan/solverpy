@@ -2,6 +2,7 @@ import pytest
 from solverpy_grackle.trainer.eprover.heuristic import HEURISTIC_CEFS, N_CEFS, HeuristicDomain
 from solverpy_grackle.trainer.eprover.ordering import OrderingDomain
 from solverpy_grackle.trainer.eprover.core import CoreDomain
+from solverpy_grackle.trainer.eprover.ho import HoDomain
 from solverpy_grackle.trainer.eprover.sine import SineDomain
 from solverpy_grackle.trainer.eprover.default import DefaultDomain
 
@@ -89,10 +90,11 @@ class TestOrderingDomain:
 
     def test_defaults(self):
         d = self.d.defaults
-        assert d["tord"] == "KBO6"
-        assert d["tord_prec"] == "invfreq"
-        assert d["tord_weight"] == "precrank10"
-        assert d["tord_const"] == "1"
+        # E's own defaults (runner DEFAULTS): clean() strips them, convert() restores them
+        assert d["tord"] == "LPO4"
+        assert d["tord_prec"] == "arity"
+        assert d["tord_weight"] == "arity"
+        assert d["tord_const"] == "0"
         assert d["ho_order_kind"] == "lfho"
 
     def test_conditions_kbo_only(self):
@@ -117,8 +119,14 @@ class TestCoreDomain:
         assert "SelectMaxLComplexAvoidAppVar" in self.d.params["sel"]
         assert "PSelectComplexExceptUniqMaxHorn" in self.d.params["sel"]
 
-    def test_has_ho_extension_params(self):
-        p = self.d.params
+    def test_has_no_ho_extension_params(self):
+        # moved to HoDomain (b06ffb0)
+        for key in ("neg_ext", "pos_ext", "ext_sup_max_depth", "lift_lambdas",
+                    "local_rw", "fool_unroll", "inverse_recognition", "replace_inj_defs"):
+            assert key not in self.d.params
+
+    def test_ho_domain_has_ho_extension_params(self):
+        p = HoDomain().params
         assert "neg_ext" in p and set(p["neg_ext"]) == {"off", "all"}
         assert "pos_ext" in p and set(p["pos_ext"]) == {"off", "all"}
         assert "ext_sup_max_depth" in p
@@ -145,22 +153,26 @@ class TestCoreDomain:
                     "condense", "presat", "splaggr", "srd", "splcl", "defcnf"):
             assert key in p
 
-    def test_defaults_match_nb7(self):
+    def test_defaults_match_e(self):
+        # E binary defaults (999e6fc): each default produces no CLI flag
         d = self.d.defaults
-        assert d["sel"] == "SelectMaxLComplexAvoidAppVar"
-        assert d["simparamod"] == "normal"
-        assert d["der"] == "stragg"
-        assert d["presat"] == "1"
-        assert d["condense"] == "1"
-        assert d["neg_ext"] == "all"
-        assert d["pos_ext"] == "all"
-        assert d["ext_sup_max_depth"] == "0"
-        assert d["lift_lambdas"] == "false"
-        assert d["local_rw"] == "true"
-        assert d["fool_unroll"] == "false"
-        assert d["satcheck"] == "ConjMinMinFreq"
-        assert d["no_eq_unfolding"] == "1"
-        assert d["strong_rw_inst"] == "1"
+        assert d["sel"] == "SelectMaxLComplexAvoidPosPred"
+        assert d["simparamod"] == "none"
+        assert d["der"] == "none"
+        assert d["presat"] == "0"
+        assert d["condense"] == "0"
+        assert d["satcheck"] == "none"
+        assert d["no_eq_unfolding"] == "0"
+        assert d["strong_rw_inst"] == "0"
+
+    def test_ho_defaults_match_e(self):
+        d = HoDomain().defaults
+        assert d["neg_ext"] == "off"
+        assert d["pos_ext"] == "off"
+        assert d["ext_sup_max_depth"] == "-1"
+        assert d["lift_lambdas"] == "true"
+        assert d["local_rw"] == "false"
+        assert d["fool_unroll"] == "true"
 
     def test_no_conditions(self):
         assert self.d.conditions == []
@@ -171,7 +183,7 @@ class TestCoreDomain:
     def test_dump(self):
         out = self.d.dump()
         assert "sel " in out
-        assert "neg_ext " in out
+        assert "neg_ext " not in out
         assert "satcheck " in out
 
 
@@ -345,7 +357,8 @@ class TestRunnerArgsNewParams:
     def test_ho_ext_flags(self):
         from solverpy_grackle.runner.eprover import EproverRunner
         r = EproverRunner(_RUNNER_CFG)
-        p = self._make_params()
+        p = self._make_params(neg_ext="all", pos_ext="all", ext_sup_max_depth="0",
+                              lift_lambdas="false", local_rw="true", fool_unroll="false")
         args = r.args(p)
         assert "--neg-ext=all" in args
         assert "--pos-ext=all" in args
@@ -357,10 +370,18 @@ class TestRunnerArgsNewParams:
     def test_satcheck_flag(self):
         from solverpy_grackle.runner.eprover import EproverRunner
         r = EproverRunner(_RUNNER_CFG)
-        p = self._make_params()
+        p = self._make_params(satcheck="ConjMinMinFreq")
         args = r.args(p)
         assert "--satcheck=ConjMinMinFreq" in args
         assert "--satcheck-proc-interval=5000" in args
+
+    def test_defaults_add_no_ho_or_satcheck_flags(self):
+        from solverpy_grackle.runner.eprover import EproverRunner
+        r = EproverRunner(_RUNNER_CFG)
+        args = r.args(self._make_params())
+        for flag in ("--neg-ext", "--pos-ext", "--ext-sup-max-depth", "--lift-lambdas",
+                     "--local-rw", "--fool-unroll", "--satcheck"):
+            assert flag not in args
 
     def test_no_satcheck_when_none(self):
         from solverpy_grackle.runner.eprover import EproverRunner
