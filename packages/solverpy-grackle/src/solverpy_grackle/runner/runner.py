@@ -40,6 +40,10 @@ class Runner(object):
    def success(self, result: str) -> bool:
       raise NotImplementedError("Abstract method `Runner.success` not implemented.")
 
+   def version(self) -> str:
+      "Solver version text for tuner logs (empty when unknown)."
+      return ""
+
    @property
    def domain(self):
       raise NotImplementedError("Abstract method `Runner.domain` not implemented.")
@@ -148,8 +152,10 @@ class GrackleRunner(Runner):
       return Runner.run(self, params, inst)  # type: ignore[arg-type]
 
    def default_domain(self, maker: Any, **kwargs: Any) -> None:
+      "Use `maker(**kwargs)` as the domain unless the config named one."
       if not self._domain:
          self._domain = maker(**kwargs)
+         self._load_conds()
 
    def load_domain(self, cfg: dict[str, str]) -> None:
       self._domain: "GrackleDomain | None" = None
@@ -165,7 +171,14 @@ class GrackleRunner(Runner):
          self._domain = domains[0]
       elif len(domains) > 1:
          self._domain = MultiDomain(domains)
+      # No `domain` key: a runner with a built-in domain sets it right after
+      # with default_domain(); for one without, `domain` fails on first use.
+      if self._domain:
+         self._load_conds()
+
+   def _load_conds(self) -> None:
       assert self._domain
+      self._conds = {}
       for (slave, master, values) in self._domain.conditions:
          if slave not in self._conds:
             self._conds[slave] = {}
@@ -187,10 +200,13 @@ class GrackleRunner(Runner):
       return conds
 
    @property
-   def domain(self) -> "GrackleDomain | None":
+   def domain(self) -> "GrackleDomain":
+      if not self._domain:
+         raise ValueError(f"{type(self).__name__} has no parameter domain: set a `domain` key in its config")
       return self._domain
 
    @domain.setter
    def domain(self, value: "GrackleDomain") -> None:
       self._domain = value
+      self._load_conds()
 

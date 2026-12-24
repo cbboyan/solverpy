@@ -1,8 +1,9 @@
 # Change Log
 
-## Unreleased changes (2026-12-20)
+## Unreleased changes (2026-12-25)
 
-* feat(limits): add I<n> instruction limits (n x 10^9 instructions) [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* fix(grackle): picklable quality plugin; runners with a built-in domain [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(limits): add I<n> instruction limits (n x 10^9 instructions) [[details](https://github.com/cbboyan/solverpy/commit/737976c) | [browse](https://github.com/cbboyan/solverpy/tree/737976c)]
 * fix(proofs): canonicalise quoted TPTP names in premises [[details](https://github.com/cbboyan/solverpy/commit/7842264) | [browse](https://github.com/cbboyan/solverpy/tree/7842264)]
 * fix(talker): report solved count at cutoff-multiple checkpoints [[details](https://github.com/cbboyan/solverpy/commit/33fd02f) | [browse](https://github.com/cbboyan/solverpy/tree/33fd02f)]
 * docs: fix v2.1.2 release date and SMT phrasing on Home [[details](https://github.com/cbboyan/solverpy/commit/e458490) | [browse](https://github.com/cbboyan/solverpy/tree/e458490)]
