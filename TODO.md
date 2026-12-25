@@ -174,6 +174,34 @@ Replace the defaults with `None` and initialize per instance.
 already re-raises. Remove the dead code and clarify the intended
 `KeyboardInterrupt` behavior.
 
+### gaveupfastruntime
+
+`Limiter.update()` clamps `runtime` to the time limit only for timeout
+statuses (`solver.timeouts`) or when the runtime exceeds the limit. A fast
+TPTP `GaveUp` (`TPTP_FAILED`) therefore keeps its real elapsed time, e.g.
+0.02s. This is intended and must stay: `SolverPy.simulate()` reuses cached
+`GaveUp`/unknown results unchanged under equal or larger limits, which is only
+correct if `runtime` is the real elapsed time. Clamping failures to the old
+limit would make reuse under a larger limit report a wrong runtime.
+
+The pitfall is on the consumer side: found while validating a checkpoint-based
+simulation against real E prover evaluation results, where 3 of 1999 `GaveUp`
+results for one strategy kept sub-0.02s runtimes and inflated a "how many
+finished within the time limit" count derived purely from `runtime`.
+
+Any count or objective derived from `runtime` must also look at `status`
+(e.g. treat non-success as the timeout, or apply a PAR-style penalty). If a
+single penalized runtime is useful, add it as a separate helper or result
+field rather than altering `runtime`. Document this in the `Limiter` and
+`simulate()` docstrings, and add a regression test asserting that a fast
+`GaveUp` keeps its real runtime.
+
+Relevant code:
+`packages/solverpy/src/solverpy/solver/plugins/status/limiter.py` (`update`),
+`packages/solverpy/src/solverpy/solver/solverpy.py` (`simulate`), and
+`packages/solverpy/src/solverpy/solver/plugins/status/tptp.py`
+(`TPTP_FAILED`, `TPTP_TIMEOUT`).
+
 ## Features
 
 ### streaming
