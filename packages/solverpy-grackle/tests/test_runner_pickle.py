@@ -62,7 +62,7 @@ def test_quality_values():
 
 def test_ho_domain_pickles():
    d = pickle.loads(pickle.dumps(EproverHoDomain(sine=True)))
-   assert len(d.params) == 52
+   assert len(d.params) == 58
 
 
 # --- domain loading (a runner's built-in domain, or none) --------------------------------

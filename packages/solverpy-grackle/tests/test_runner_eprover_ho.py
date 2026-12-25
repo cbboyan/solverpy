@@ -98,6 +98,43 @@ def test_defcnf_none_omits_flag():
    assert "--definitional-cnf" not in build_strategy({"defcnf": "none"})
 
 
+# --- 0.5.0 additions (E 3.6.3 strategy fields) --------------------------------------------
+
+def test_new_options_at_defaults_add_nothing():
+   p = dict(tord="KBO6", lit_cmp="Normal", eq_unfold_limit="20", kbo_lam_weight="20",
+            kbo_db_weight="10", preinst_induction="false", unif_mode="multi",
+            max_unif_steps="256")
+   assert build_strategy(p) == build_strategy(dict(tord="KBO6", unif_mode="multi"))
+
+
+def test_new_options_command():
+   cmd = build_strategy(dict(tord="KBO6", lit_cmp="TFOEqMin", eq_unfold_limit="5",
+                             kbo_lam_weight="40", kbo_db_weight="5", preinst_induction="true",
+                             unif_mode="multi", max_unif_steps="64",
+                             sel="SelectCQArEqFirst", tord_prec="unary_first",
+                             tord_weight="firstmaximal0", defcnf="5"))
+   for flag in ("--literal-comparison=TFOEqMin", "--eq-unfold-limit=5", "--kbo-lam-weight=40",
+                "--kbo-db-weight=5", "--preinstantiate-induction=true", "--max-unif-steps=64",
+                "--literal-selection-strategy=SelectCQArEqFirst",
+                "--order-precedence-generation=unary_first",
+                "--order-weight-generation=firstmaximal0", "--definitional-cnf=5"):
+      assert flag in cmd.split(), flag
+
+
+def test_new_conditional_options_inactive():
+   # KBO weights need KBO6, max_unif_steps multi mode, eq_unfold_limit unfolding on
+   cmd = build_strategy(dict(kbo_lam_weight="40", kbo_db_weight="5", max_unif_steps="64",
+                             no_eq_unfolding="1", eq_unfold_limit="5"))
+   assert "--kbo-lam-weight" not in cmd and "--kbo-db-weight" not in cmd
+   assert "--max-unif-steps" not in cmd and "--eq-unfold-limit" not in cmd
+   assert "--no-eq-unfolding" in cmd.split()
+
+
+def test_new_cef():
+   cmd = build_strategy(dict(slots="1", heur1="reffox3", fifo_tail="0"))
+   assert "--define-heuristic='(3*Refinedweight(PreferFO,3,2,2,1.5,2))'" in cmd
+
+
 def test_sine_filter():
    assert build_strategy({"sine": "h1d2"}).endswith("--sine='GSinE(CountFormulas,hypos,1,,2,20000,1.0)'")
 
@@ -176,9 +213,9 @@ def test_runner_run_uses_args(runner):
 # --- domain -----------------------------------------------------------------------------
 
 def test_domain_size():
-   assert len(EproverHoDomain().params) == 51
-   assert len(EproverHoDomain(sine=True).params) == 52
-   assert len(EproverHoDomain(sine="True").params) == 52
+   assert len(EproverHoDomain().params) == 57
+   assert len(EproverHoDomain(sine=True).params) == 58
+   assert len(EproverHoDomain(sine="True").params) == 58
 
 
 def test_domain_defaults_in_domain():

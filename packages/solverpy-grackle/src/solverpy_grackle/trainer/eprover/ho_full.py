@@ -1,9 +1,12 @@
 """`EproverHoDomain`: the parameter space of `runner.eprover_ho.EproverHoRunner`.
 
-51 parameters (52 with `sine=True`): literal selection, inference and
+57 parameters (58 with `sine=True`): literal selection, inference and
 preprocessing switches, HO extension rules and lambda handling, term ordering,
-up to 5 clause-selection heuristic slots over 25 CEFs x 6 frequencies, and HO
-unification options.  Every default is E's own (no flag), so the default
+up to 5 clause-selection heuristic slots over 36 CEFs x 6 frequencies, HO
+unification options, and the E 3.6.3 strategy fields (literal comparison,
+equational unfolding limit, KBO lambda/de Bruijn weights, induction
+preinstantiation, unification steps).  The same space as the RamParILS E-HO
+wrapper 0.5.0 with params-ho-v4 (plus `sine`).  Every default is E's own (no flag), so the default
 configuration is E with the selection, ordering and CNF setting spelled out.
 """
 
@@ -22,6 +25,14 @@ SEL = [
    "SelectNewComplexAHP",
    "SelectComplexG",
    "SelectCQIPrecWNTNp",
+   # 0.5.0, from E 3.6.3's own strategies
+   "SelectCQArNTEqFirst",
+   "PSelectComplexExceptRRHorn",
+   "SelectMaxLComplexStronglyAvoidAppVar",
+   "SelectCQArNpEqFirst",
+   "PSelectSmallestOrientable",
+   "SelectVGNonCR",
+   "SelectCQArEqFirst",
 ]
 
 SATCHECK = ["none", "PseudoVar", "FirstConst", "ConjMinMinFreq", "ConjMaxMinFreq",
@@ -33,7 +44,7 @@ PARAMS: dict[str, list[str]] = {
    "der": ["none", "std", "strong", "agg", "stragg"],
    "forwardcntxtsr": ["0", "1"],
    "fwdemod": ["0", "1", "2"],
-   "defcnf": ["none", "0", "3", "4", "6", "8", "12", "24"],
+   "defcnf": ["none", "0", "2", "3", "4", "5", "6", "8", "12", "24"],
    "condense": ["0", "1"],
    "presat": ["0", "1"],
    "prefer": ["0", "1"],
@@ -55,8 +66,9 @@ PARAMS: dict[str, list[str]] = {
    "ho_order_kind": ["lfho", "lambda"],
    "tord": ["LPO4", "KBO6"],
    "tord_prec": ["invfreq", "invfreqconjmax", "invfreqconstmin", "arity", "invarity",
-                 "const_max", "freq"],
-   "tord_weight": ["invfreqrank", "precrank10", "precrank20", "arity", "aritymax0"],
+                 "const_max", "freq", "unary_first", "invfreqhack"],
+   "tord_weight": ["invfreqrank", "precrank10", "precrank20", "arity", "aritymax0",
+                   "firstmaximal0", "precedence"],
    "tord_const": ["0", "1"],
    "slots": [str(i) for i in range(eh.MAX_SLOTS + 1)],
    **{f"heur{i}": list(eh.HEURISTIC_VALUES) for i in range(1, eh.MAX_SLOTS + 1)},
@@ -76,6 +88,12 @@ PARAMS: dict[str, list[str]] = {
    "lambda_to_forall": ["true", "false"],
    "unroll_formulas_only": ["true", "false"],
    "prune_args": ["false", "true"],
+   "lit_cmp": ["Normal", "TFOEqMin"],
+   "eq_unfold_limit": ["20", "10", "5", "40"],
+   "kbo_lam_weight": ["20", "10", "40"],
+   "kbo_db_weight": ["10", "5", "20"],
+   "preinst_induction": ["false", "true"],
+   "max_unif_steps": ["256", "64", "1024"],
 }
 
 SINE = ["none"] + list(eh.SINE_FILTERS)
@@ -86,6 +104,9 @@ def _conditions() -> list[Condition]:
    conds: list[Condition] = [
       ("tord_weight", "tord", ["KBO6"]),
       ("tord_const", "tord", ["KBO6"]),
+      ("kbo_lam_weight", "tord", ["KBO6"]),
+      ("kbo_db_weight", "tord", ["KBO6"]),
+      ("eq_unfold_limit", "no_eq_unfolding", ["0"]),
    ]
    for i in range(1, eh.MAX_SLOTS + 1):
       conds.append((f"heur{i}", "slots", slots[i - 1:]))

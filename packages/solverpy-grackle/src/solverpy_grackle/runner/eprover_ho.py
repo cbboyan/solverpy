@@ -4,8 +4,13 @@
 default every parameter produces no flag (E's own default), except `sel`,
 `tord` and `tord_prec`, which are always passed, and the heuristic, which is
 E's built-in one unless `slots` is at least 1.  The translation is the same as
-the standalone RamParILS E-HO wrapper's (0.4.0), so a configuration means the
+the standalone RamParILS E-HO wrapper's (0.5.0), so a configuration means the
 same E command line whether grackle or a plain RamParILS scenario runs it.
+
+0.5.0 over 0.4.0 (every 0.4.0 configuration keeps its command line): more
+literal selections, CEFs and ordering generators, and the E 3.6.3 strategy
+fields `lit_cmp`, `eq_unfold_limit`, `kbo_lam_weight`, `kbo_db_weight`,
+`preinst_induction` and `max_unif_steps`, each at E's own default.
 
 Parameters missing from the dict take their default (`complete()`), and
 inactive conditional parameters are ignored, so a strategy stored cleaned
@@ -96,10 +101,16 @@ HO_OPTIONS = {
    "lambda_to_forall": "--cnf-lambda-to-forall",
    "unroll_formulas_only": "--unroll-formulas-only",
    "prune_args": "--prune-args",
+   "lit_cmp": "--literal-comparison",
+   "eq_unfold_limit": "--eq-unfold-limit",
+   "kbo_lam_weight": "--kbo-lam-weight",
+   "kbo_db_weight": "--kbo-db-weight",
+   "preinst_induction": "--preinstantiate-induction",
+   "max_unif_steps": "--max-unif-steps",
 }
 # Act only in multi unification mode (E's single mode takes the complete MGU).
 MULTI_ONLY = ("max_unifiers", "func_proj_limit", "imit_limit", "ident_limit", "elim_limit",
-              "pattern_oracle", "fixpoint_oracle")
+              "pattern_oracle", "fixpoint_oracle", "max_unif_steps")
 
 # Clause evaluation functions for the heuristic slots: heurN = `<name>x<freq>`.
 CEF_FORMULAS = {
@@ -128,6 +139,18 @@ CEF_FORMULAS = {
    "eho": "ConjectureRelativeSymbolWeight(PreferEasyHO,0.1,100,100,100,100,1.5,1.5,1.5)",
    "ctpcp": "ConjectureTermPrefixWeight(ConstPrio,1,3,0.1,5,0,0.1,1,4)",
    "stagsos": "StaggeredWeight(SimulateSOS,1)",
+   # 0.5.0, from E 3.6.3's own strategies
+   "reffo": "Refinedweight(PreferFO,3,2,2,1.5,2)",
+   "ctpcp5": "ConjectureTermPrefixWeight(ConstPrio,1,3,0.5,100,0,0.2,0.2,4)",
+   "stagcp": "StaggeredWeight(ConstPrio,1)",
+   "stcp": "SymbolTypeweight(ConstPrio,18,7,-2,5,9999.9,2,1.5)",
+   "cswcp": "ConjectureSymbolWeight(ConstPrio,9999,20,50,-1,50,3,3,0.5)",
+   "stagcp2": "StaggeredWeight(ConstPrio,2)",
+   "ctpds": "ConjectureTermPrefixWeight(DeferSOS,1,3,0.5,100,0,0.2,0.2,4)",
+   "cswsos": "ConjectureSymbolWeight(SimulateSOS,9999,20,50,-1,50,3,3,0.5)",
+   "cgswng": "ConjectureGeneralSymbolWeight(PreferNonGoals,200,100,200,50,50,1,100,1.5,1.5,1)",
+   "cwpp": "Clauseweight(PreferProcessed,1,1,1)",
+   "olmcp": "OrientLMaxWeight(ConstPrio,2,1,2,1,1)",
 }
 CEF_FREQS = ["1", "2", "3", "4", "6", "10"]
 HEURISTIC_VALUES = [f"{name}x{freq}" for name in CEF_FORMULAS for freq in CEF_FREQS]
@@ -200,6 +223,12 @@ DEFAULTS = {
    "lambda_to_forall": "true",
    "unroll_formulas_only": "true",
    "prune_args": "false",
+   "lit_cmp": "Normal",
+   "eq_unfold_limit": "20",
+   "kbo_lam_weight": "20",
+   "kbo_db_weight": "10",
+   "preinst_induction": "false",
+   "max_unif_steps": "256",
    "sine": "none",
 }
 # `--definitional-cnf` is passed for every defcnf value but `none` (which
@@ -209,8 +238,10 @@ DEFCNF_OMIT = "none"
 
 def is_active(name: str, params: Params) -> bool:
    "Whether *name* is active under *params* (the domain's conditions)."
-   if name in ("tord_weight", "tord_const"):
+   if name in ("tord_weight", "tord_const", "kbo_lam_weight", "kbo_db_weight"):
       return params.get("tord", DEFAULTS["tord"]) == "KBO6"
+   if name == "eq_unfold_limit":
+      return params.get("no_eq_unfolding", DEFAULTS["no_eq_unfolding"]) != "1"
    if name in MULTI_ONLY:
       return params.get("unif_mode", DEFAULTS["unif_mode"]) == "multi"
    if name == "prim_enum_mode":

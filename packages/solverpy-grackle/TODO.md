@@ -71,7 +71,8 @@ Add `grackle/trainer/ramparils.py` as a drop-in alternative to `ParamilsTrainer`
   `ramparils.specialize` on a fake solver (`tests/test_trainer_ramparils.py`)
 - [x] `EproverHoRunner` + `EproverHoDomain` (`runner/eprover_ho.py`,
   `trainer/eprover/ho_full.py`): the E-HO space of the standalone RamParILS E wrapper,
-  with the same command line for every configuration
+  with the same command line for every configuration; since 2026-12-25 the wrapper's 0.5.0
+  space (57 parameters, 58 with `sine`: E 3.6.3 strategy fields, more selections and CEFs)
 - [x] First local end-to-end grackle run (evaluation + RamParILS training) on TH0 problems
 - [ ] `grackle-ramparils` entry point: test it installed (the tests use `python -m`)
 - [ ] Scale: grackle's JSON DBs and `attention` dict for ~100k instances (see 6e)
