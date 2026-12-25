@@ -2,7 +2,8 @@
 
 ## Unreleased changes (2026-12-25)
 
-* feat(grackle): add EproverHoRunner and EproverHoDomain [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* test(grackle): set the test data env in the package conftest [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(grackle): add EproverHoRunner and EproverHoDomain [[details](https://github.com/cbboyan/solverpy/commit/6a9fbc8) | [browse](https://github.com/cbboyan/solverpy/tree/6a9fbc8)]
 * feat(grackle): port RamparilsTrainer and its wrapper to RamParILS 0.3 [[details](https://github.com/cbboyan/solverpy/commit/adec915) | [browse](https://github.com/cbboyan/solverpy/tree/adec915)]
 * fix(grackle): picklable quality plugin; runners with a built-in domain [[details](https://github.com/cbboyan/solverpy/commit/59b33a9) | [browse](https://github.com/cbboyan/solverpy/tree/59b33a9)]
 * feat(limits): add I<n> instruction limits (n x 10^9 instructions) [[details](https://github.com/cbboyan/solverpy/commit/737976c) | [browse](https://github.com/cbboyan/solverpy/tree/737976c)]

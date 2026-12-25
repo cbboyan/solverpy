@@ -31,13 +31,12 @@ Also: replace `PYPROVE_BENCHMARKS` with `SOLVERPY_BENCHMARKS` everywhere; replac
 - [x] `tests/test_runner_lash.py` — 22 tests
 - [x] `tests/test_runner_vampire.py` — 23 tests
 - [x] `tests/test_runner_cvc5.py` — 25 tests
-- [x] `tests/integration/test_runners.py` — 15 integration tests that invoke real binaries (E, Vampire, Lash, Z3, CVC5); skip if binary not installed; requires `SOLVERPY_BENCHMARKS`
-- [ ] Integration tests need `SOLVERPY_BENCHMARKS` set by hand to the repo's
-  `tests/data/problems`.  Unset, or pointing at a user's own benchmark root, they fail with
-  solver errors that do not mention the cause, so nobody else can run them as they are.
-  Add a check that fails (or skips) up front with a clear message when the variable is
-  unset or the test problems are not found under it, and decide whether the tests set it
-  themselves.
+- [x] `tests/integration/test_runners.py` — 15 integration tests that invoke real binaries (E, Vampire, Lash, Z3, CVC5); skip if binary not installed
+- [x] Integration tests no longer need `SOLVERPY_BENCHMARKS` set by hand. The root
+  `conftest.py` sets it (and `SOLVERPY_DB`) to the repo's `tests/data/`, but pytest loads it
+  only under the root config; `pytest packages/solverpy-grackle/tests` uses this package's
+  own `pyproject.toml` and skipped it, so the tests looked for `./agatha.p`. The package's
+  `tests/conftest.py` now sets both itself, whichever config is in use.
 
 ## 4. Migrate trainer domains to GrackleDomain
 

@@ -1,9 +1,10 @@
 """
 Integration tests — actually invoke the solver binaries.
-Requires SOLVERPY_BENCHMARKS to point at a directory with problem files.
+The problems are the repository's tests/data/problems; the package's
+tests/conftest.py points SOLVERPY_BENCHMARKS there, so nothing needs to be set.
 Each test is skipped automatically if the relevant binary is not in PATH.
 
-Run as: SOLVERPY_BENCHMARKS=tests/data pytest packages/solverpy-grackle/tests/integration/
+Run as: pytest packages/solverpy-grackle/tests/integration/
 """
 
 import os
