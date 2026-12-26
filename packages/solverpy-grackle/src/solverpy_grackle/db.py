@@ -65,7 +65,11 @@ class DB:
       qsumsuc = 0.0
       tsumsuc = 0.0
       success: set[str] = set()
-      for conf in self.results:
+      # Only configurations evaluated on every current instance: a results
+      # cache reused from a run on a smaller instance set also holds that
+      # run's other configurations, with results for its instances only.
+      complete = [c for c in self.results if all(i in self.results[c] for i in self.insts)]
+      for conf in complete:
          for inst in self.insts:
             result = self.results[conf][inst]
             result = result if result else (failed, 0, "error")

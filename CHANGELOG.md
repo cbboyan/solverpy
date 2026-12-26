@@ -2,7 +2,8 @@
 
 ## Unreleased changes (2026-12-26)
 
-* fix(grackle): forbid lambda ordering with multi unification in the E-HO domain [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* fix(grackle): DB.status counts only configurations evaluated on all instances [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* fix(grackle): forbid lambda ordering with multi unification in the E-HO domain [[details](https://github.com/cbboyan/solverpy/commit/9d10679) | [browse](https://github.com/cbboyan/solverpy/tree/9d10679)]
 * feat(grackle): extend the E-HO domain to the wrapper's 0.5.0 space [[details](https://github.com/cbboyan/solverpy/commit/e32437a) | [browse](https://github.com/cbboyan/solverpy/tree/e32437a)]
 * docs: record that GaveUp keeps its real runtime [[details](https://github.com/cbboyan/solverpy/commit/8e8f74a) | [browse](https://github.com/cbboyan/solverpy/tree/8e8f74a)]
 * test(grackle): set the test data env in the package conftest [[details](https://github.com/cbboyan/solverpy/commit/35f0f4b) | [browse](https://github.com/cbboyan/solverpy/tree/35f0f4b)]
