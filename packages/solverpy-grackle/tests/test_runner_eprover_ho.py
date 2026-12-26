@@ -252,3 +252,11 @@ def test_domain_dump_accepted_by_ramparils(tmp_path):
    assert result["sel"] == d.defaults["sel"]
    with pytest.raises(RuntimeError, match="not in domain"):
       ramparils.specialize(strategy=dict(d.defaults, slots="9"), scenario=scenario)
+
+
+def test_domain_forbids_unsound_lambda_multi():
+   # eprover bugs/bug010: lambda ordering + multi unification is unsound.
+   d = EproverHoDomain()
+   assert d.forbiddens == ["{ho_order_kind=lambda, unif_mode=multi}"]
+   dump = d.dump()
+   assert dump.rstrip().splitlines()[-1] == "{ho_order_kind=lambda, unif_mode=multi}"

@@ -117,6 +117,15 @@ def _conditions() -> list[Condition]:
    return conds
 
 
+# Combinations excluded from the search. `--ho-order-kind=lambda` with
+# `--unif-mode=multi` is unsound in E 3.6.3-ho: it refutes satisfiable problems
+# (eprover bugs/bug010-lambda-order-unsound-rewrite, there with
+# `--no-eq-unfolding` too). Excluded whatever `no_eq_unfolding` is, until fixed.
+FORBIDDENS = [
+   "{ho_order_kind=lambda, unif_mode=multi}",
+]
+
+
 class EproverHoDomain(GrackleDomain):
    """The E-HO parameter space; `sine=True` adds the `sine` filter parameter."""
 
@@ -136,3 +145,7 @@ class EproverHoDomain(GrackleDomain):
    @property
    def conditions(self) -> list[Condition]:
       return _conditions()
+
+   @property
+   def forbiddens(self) -> list[str]:
+      return list(FORBIDDENS)
