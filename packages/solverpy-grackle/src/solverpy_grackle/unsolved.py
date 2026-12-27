@@ -54,7 +54,8 @@ def update(state, conf):
       confs = [conf]
    db = state.trains
    confs = [c for c in confs if c in db.results]
-   solved = lambda c, i: db.runner.success(db.results[c][i][2])
+   # a failed evaluation (e.g. a solver crash) is stored as None: unsolved
+   solved = lambda c, i: bool(db.results[c][i]) and db.runner.success(db.results[c][i][2])
    oks = [i for c in confs for i in db.results[c] if solved(c,i)]
    uns = sorted(frozenset(db.insts) - frozenset(oks))
    if not uns:
