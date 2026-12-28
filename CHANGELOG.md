@@ -1,8 +1,9 @@
 # Change Log
 
-## Unreleased changes (2026-12-27)
+## v2.1.3 (2026-12-28)
 
-* fix(grackle): unsolved selection treats a failed evaluation as unsolved [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* release!: bump solverpy to 2.1.3 [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* fix(grackle): unsolved selection treats a failed evaluation as unsolved [[details](https://github.com/cbboyan/solverpy/commit/b562a8f) | [browse](https://github.com/cbboyan/solverpy/tree/b562a8f)]
 * fix(grackle): DB.status counts only configurations evaluated on all instances [[details](https://github.com/cbboyan/solverpy/commit/9e752d3) | [browse](https://github.com/cbboyan/solverpy/tree/9e752d3)]
 * fix(grackle): forbid lambda ordering with multi unification in the E-HO domain [[details](https://github.com/cbboyan/solverpy/commit/9d10679) | [browse](https://github.com/cbboyan/solverpy/tree/9d10679)]
 * feat(grackle): extend the E-HO domain to the wrapper's 0.5.0 space [[details](https://github.com/cbboyan/solverpy/commit/e32437a) | [browse](https://github.com/cbboyan/solverpy/tree/e32437a)]
