@@ -204,6 +204,35 @@ Relevant code:
 
 ## Features
 
+### Native esids in solverpy-learn
+
+Support ENIGMA learning directly from E strategy blocks produced by
+`--print-strategy`. A standalone learning loop must be able to apply a
+model, evaluate the child and use it as the next parent. Expose the same
+operation to [Grackle](packages/solverpy-grackle/TODO.md#proposed-implementation-order)
+without depending on Grackle.
+
+1. Add paired CLI and native esid fixtures for the same explicit heuristic.
+   Cover named definitions, nested CEF arguments, dot and star frequencies
+   and CLI options following the heuristic. In `builder/enigma.py`, `solo()`
+   currently drops everything after `-H`, and `coop()` sums frequency matches
+   across the entire command.
+2. Share one transformation of the active CEF list between CLI (`-H` and
+   `--define-heuristic`) and native `heuristic_def`. Preserve the heuristic
+   name and unrelated settings. Start with cooperative selection, then
+   support solo. **Discuss** built-in heuristics without an explicit list
+   and how to pass generation-model options alongside a native esid.
+3. Write a distinct concrete child esid per resolved strategy and model.
+   `EProverSid` passes the file to `--parse-strategy` and rejects `@@@`
+   placeholders. Preserve the parent and all earlier model bindings.
+   Avoid reusing a cached template that binds every CEF to the latest
+   `sel` argument. Keep existing parametric CLI strategies working.
+4. Test repeated coop with two distinct models. Starting at `4*s1,1*s2`,
+   expect `5*enigma1,4*s1,1*s2`, then `5*enigma2,5*enigma1,4*s1,1*s2`.
+   Use the original total once, then reuse the previous model frequency.
+   Reload both children and run E with each. Verify model paths, effective
+   schedules and preservation of non-heuristic options in both formats.
+
 ### streaming
 
 Construct LightGBM datasets incrementally from sparse NPZ chunks so only a

@@ -1,6 +1,7 @@
 # TODO
 
-Migration plan towards `solverpy-grackle` in the solverpy monorepo.
+**Next priority: ENIGMA specialization (§5a), before the evaluation migration (§6).**
+Keep the current evaluation loop usable throughout.
 
 ## 1. Remove CVC4
 
@@ -74,8 +75,114 @@ Add `grackle/trainer/ramparils.py` as a drop-in alternative to `ParamilsTrainer`
   with the same command line for every configuration; since 2026-12-25 the wrapper's 0.5.0
   space (57 parameters, 58 with `sine`: E 3.6.3 strategy fields, more selections and CEFs)
 - [x] First local end-to-end grackle run (evaluation + RamParILS training) on TH0 problems
+- [x] Run E-HO specialization with RamParILS on 10,000 instances, including
+  selection of nearby unsolved instances using ENIGMA problem features.
+- [x] Forbid lambda ordering with multi unification in the E-HO domain
+  (E bug010). Preserve this restriction when importing strategies.
+- [x] Handle partially evaluated configurations in `DB.status()` and failed
+  evaluations in unsolved selection.
 - [ ] `grackle-ramparils` entry point: test it installed (the tests use `python -m`)
 - [ ] Scale: grackle's JSON DBs and `attention` dict for ~100k instances (see 6e)
+
+## 5a. ENIGMA specialization (highest priority)
+
+Let the user choose ENIGMA via the existing `.fly` trainer setting alongside
+ParamILS and RamParILS. Start with E clause selection. Given a parent strategy
+and the problems it masters, learn a LightGBM model and return a **new
+configuration** that runs the parent with the model. Let Grackle evaluate and
+rank it as usual. The child can itself be specialized again.
+
+### Proposed implementation order
+
+1. **Start in solverpy-learn.** Implement [native esids and repeated
+   coop](../../TODO.md#native-esids-in-solverpy-learn). Verify two successive
+   model additions with existing models and E before introducing training
+   into Grackle. Keep strategy editing in solverpy-learn.
+2. **Exercise the Grackle runner with a prebuilt model.** Register a
+   concrete child esid, evaluate it, restart and reload it by configuration
+   ID. Confirm that changing only the model creates a distinct ID and that
+   the parent still runs unchanged.
+3. **Collect examples.** Replay a parent on a small mastered set. Check
+   positive and negative clause counts, failed searches and the time budget
+   before fitting anything. Keep additional unsolved problems separate.
+4. **Deliver fixed training first.** Wire the trainer into `.fly`, test
+   defaults and explicit overrides, then run two complete specializations
+   through ranking and restart. Include an unchanged-parent failure case.
+5. **Add autotuning.** First fix [stale tuner results](../../TODO.md#tunerfailure)
+   and test a failed run after a success. Agree on the validation split,
+   objective and budget. Reuse the fixed trainer's data and strategy paths.
+6. **Then migrate evaluation (§6).** Run the same small scenario before and
+   after migration to compare model bindings, rankings and portfolio coverage.
+
+### Training data and trainer choice
+
+- [ ] Implement `Trainer.improve(state, conf, insts)` using solverpy-learn
+  without requiring the §6 migration. Keep learning imports optional for
+  existing trainers. Replay the exact parent, including prior models, with
+  training output enabled. Reuse `setups/solver.py` and `EnigmaTrains` to
+  collect labeled `#SEL#` rows. Grackle's cached scores contain no examples.
+- [ ] Preserve the distinction between `state.trains.mastered(conf)` (top
+  `rank` successful configurations per problem) and the extra unsolved
+  problems appended by `main.specialize()`. **Discuss** whether to use the
+  latter for ATP validation only. A failed search supplies no proof labels.
+- [ ] Provide fixed training with defaults **and explicit user overrides**
+  (including boosting rounds), plus budgeted autotuning. Share extraction,
+  model storage and strategy construction. **Discuss** two selectable trainer
+  classes versus one trainer with two modes. Start with fixed training.
+  `AutoTuner.build()` calls `prettytuner()` even with `init_params`. Factor
+  out a single fit using `builder/autotune/build.py` for the fixed path.
+- [ ] **Discuss** validation by clause metrics versus ATP performance, the
+  split by problem, and what to do for tiny mastered sets. Keep final
+  evaluation problems out of tuning. Without `devels`, `AutoTuner` reuses
+  training data. Budget replay, fitting and validation together.
+- [ ] On empty or single-class data, timeout or training failure, report
+  the reason and return the parent as unchanged. Test a failed tune after
+  a successful one (see [tunerfailure](../../TODO.md#tunerfailure)).
+  Never publish a partial model or reuse a previous tuner's result.
+
+### Cooperative strategies and repeated specialization
+
+- [ ] Share the composition logic with solverpy-learn. In
+  `builder/enigma.py`, `coop()` currently sums frequency matches across the
+  whole command and assumes `-H'('` syntax. Parse the active heuristic's
+  top-level CEFs, preserving nested arguments, other options and CEF order.
+  Grackle's E-HO runner emits `--define-heuristic` when slots are active.
+- [ ] For the first model use the sum of the original CEF frequencies.
+  Thereafter reuse the previous ENIGMA frequency, leaving every existing
+  CEF intact. Test these successive schedules (abbreviated):
+
+  ```text
+  4*s1,1*s2
+  5*enigma1,4*s1,1*s2
+  5*enigma2,5*enigma1,4*s1,1*s2
+  ```
+
+  The second model gets 5, not 10. **Discuss** which frequency to reuse
+  for imported models with unequal weights, whether to cap model count
+  as inference cost grows, and whether to offer solo alongside coop.
+- [ ] Keep model bindings independent. `EnigmaSel.apply()` overwrites
+  `sel`, `cef()` shares placeholders including `freq`, and `template()`
+  reuses existing files by name. Resolve the parent before adding a CEF
+  or give each model separate parameters. Test different model paths,
+  feature maps, thresholds and frequencies across two specializations.
+
+### Strategy representation and evaluation
+
+- [ ] Accept native esids via solverpy-learn. **Discuss** whether to store
+  all learned children as native esids or retain the parent's format.
+  Decide how to handle E-HO `slots=0` until built-in heuristics can be
+  expanded. Report unsupported parents before spending the training budget.
+- [ ] Round-trip model-bearing configurations through `name()`, `recall()`,
+  evaluation workers and restart. E-HO `complete()` rejects unknown keys.
+  Consider a strategy reference plus ordered model IDs outside the
+  tunable domain. Keep parent files immutable. Include model identity in
+  the configuration hash and retain each `model.lgb` and `enigma.map`.
+  Key training reuse by parent, problems, feature spec, solver version,
+  limits, training parameters and seed.
+- [ ] End-to-end test with a multi-model ENIGMA build of E. Specialize
+  twice, reload the child, verify both models load and the original
+  heuristic survives, and compare the emitted CLI and esid schedules.
+  Check that existing RamParILS and ParamILS scenarios still run.
 
 ## 6. Migrate evaluation to solverpy
 
@@ -135,12 +242,24 @@ file listing problem paths).  Drop the `solverpy:` prefix — it is no longer ne
 After each `evaluation.run()` call, populate `DB.results[conf][inst]` by reading back
 `{quality, runtime, status, resources}` from solverpy_db.  Remove `DB.save()` / `DB.load()`
 (JSON files); persistence is handled by solverpy_db providers.  `DB.update_ranking()`,
-`DB.mastered()`, `DB.status()` stay unchanged.
+`DB.mastered()` retain their ranking semantics. Extend status reporting as below.
 
 - [ ] Move `confs/` into `solverpy_db/confs/`; write strategy strings to `solverpy_db/strats/`
 - [ ] Move evaluation loop from `Runner.runs()` / `DB.update()` into `main.py`
 - [ ] Drop `solverpy:` prefix in `state.py:data()`; pass bid directly to `bids.problems()`
 - [ ] Rewrite `DB` to read results from solverpy_db providers; remove JSON save/load
+
+### Migration regression checks
+
+- [ ] Resume on a larger benchmark, evaluate missing pairs and exclude
+  incomplete configurations from status. Report current portfolio coverage
+  separately from coverage including inherited cached configurations.
+- [ ] Distinguish missing results from failed evaluations. Treat failures as
+  unsolved and preserve feature-based nearest-unsolved selection.
+- [ ] Support optional premise collection through solverpy plugins. Check
+  that a cached score alone cannot satisfy a request for proof data.
+- [ ] Measure memory and persistence costs at 100k instances, including
+  `attention` and rankings. The 10k runs only establish the smaller scale.
 
 ## 7. YAML scenario files
 
