@@ -1,8 +1,9 @@
 # Change Log
 
-## Unreleased changes (2026-12-30)
+## Unreleased changes (2026-12-31)
 
-* docs: plan native esid support and ENIGMA specialization in Grackle [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* docs: update the docs site for v2.1.3 [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* docs: plan native esid support and ENIGMA specialization in Grackle [[details](https://github.com/cbboyan/solverpy/commit/959d7ff) | [browse](https://github.com/cbboyan/solverpy/tree/959d7ff)]
 
 ## v2.1.3 (2026-12-28)
 

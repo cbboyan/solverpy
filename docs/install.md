@@ -32,6 +32,7 @@ editable mode, so source edits take effect immediately:
 ```sh
 $ pip install -e packages/solverpy
 $ pip install -e packages/solverpy-learn   # optional, for ML guidance
+$ pip install -e packages/solverpy-grackle # optional, for strategy invention
 ```
 
 Or build a distributable package for one of them:

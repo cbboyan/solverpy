@@ -7,7 +7,7 @@
     `solverpy` shell command and YAML experiment files — no Python code
     required — though a full Python API is available too.
 
-**v2.1.2** · [GitHub](https://github.com/cbboyan/solverpy) · [Changelog](https://github.com/cbboyan/solverpy/blob/main/CHANGELOG.md)
+**v2.1.3** · [GitHub](https://github.com/cbboyan/solverpy) · [Changelog](https://github.com/cbboyan/solverpy/blob/main/CHANGELOG.md)
 
 ```sh
 $ pip install solverpy
@@ -33,15 +33,17 @@ solver binaries, `solverpy-learn`).
   trains ML-enhanced cvc5 strategies, both as iterative evaluate → train →
   re-evaluate loops.
 
-## 🚀 What's new in v2.1.2 (2026-09-10)
+## 🚀 What's new in v2.1.3 (2026-12-28)
 
-- Revamped this documentation site: Home/Install/Usage/Tutorials/Commands,
-  step-by-step tutorials (including a full ENIGMA training walkthrough),
-  and a proper favicon.
-- Added the `SPASS-SATT` SMT solver plugin.
-- Wired the new `RunHash` status decorator into `E` and `Primo`, for
-  reproducibility checks across runs.
-- Fixed E's `--cpu-limit`/`--soft-cpu-limit` ordering under `--auto-schedule`.
+- Instruction limits: `I<n>` limits a run to n × 10⁹ instructions (e.g.
+  `I32` or `T10-I32-M4`), for solvers that count instructions (so far
+  `Vampire`).
+- `solverpy-grackle`: a runner and parameter domain for higher-order E
+  (`eprover-ho`), the RamParILS trainer ported to RamParILS 0.3, and fixes
+  for failed evaluations in the database status and the unsolved-instance
+  selection.
+- Premise selections canonicalise quoted TPTP names.
+- Progress reports give the solved count at multiples of the time limit.
 
 See the [full changelog](https://github.com/cbboyan/solverpy/blob/main/CHANGELOG.md) for every release.
 

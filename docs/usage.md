@@ -34,7 +34,7 @@ problems_:
 ```yaml
 evaluate: eprover
 common:
-  limit: T1      # resource limit (T=time, M=memory in GB, e.g. T10-M4)
+  limit: T1      # resource limit (T=time in s, I=10^9 instructions, M=memory in GB, e.g. T10-M4)
   cores: 4
 evals:
   dataname: eval # label for output directories

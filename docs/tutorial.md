@@ -113,7 +113,7 @@ from solverpy.solver.smt.cvc5 import Cvc5
 cvc5 = Cvc5("T5")  # time limit of 5 seconds
 ```
 
-The constructor argument is a resource limit string, in this case, a time limit `T` in seconds.  All solvers support `T` and additional resource limits might be available depending on the solver.  Multiple resource limits can be used (separated by `-`, like `T10-R50000`).  The limit string must, however, always start with `T`.
+The constructor argument is a resource limit string, in this case, a time limit `T` in seconds.  All solvers support `T` and additional resource limits might be available depending on the solver.  Multiple resource limits can be used (separated by `-`, like `T10-R50000`).  The limit string must, however, contain either a time limit `T` or an instruction limit `I` (in 10⁹ instructions, like `I32`, for solvers that support it).
 
 Then call the `solve` method:
 
