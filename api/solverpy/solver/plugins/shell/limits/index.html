@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -56,7 +56,7 @@
     
       <link rel="stylesheet" href="../../../../../../css/color.css">
     
-    <script>__md_scope=new URL("../../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2999,6 +2999,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#solverpy.solver.plugins.shell.limits.Limits.__lt__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __lt__
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solverpy.solver.plugins.shell.limits.Limits.decorate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5873,6 +5884,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#solverpy.solver.plugins.shell.limits.Limits.__lt__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __lt__
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solverpy.solver.plugins.shell.limits.Limits.decorate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5995,13 +6017,19 @@ the <code>cmdline</code> flag:</p>
   flags to the strategy string so the solver receives them as part of its
   options input.</li>
 </ul>
-<p>The limit string uses the format <code>T&lt;seconds&gt;[-M&lt;gigabytes&gt;]</code>, e.g.:</p>
+<p>The limit string is <code>-</code>-separated parts, each a letter and a number, e.g.:</p>
 <ul>
 <li><code>"T10"</code> — 10-second CPU/wall-clock limit</li>
 <li><code>"T10-M4"</code> — 10 seconds and 4 GB memory limit</li>
+<li><code>"I32"</code> — 32 x 10^9 instructions (solvers that count instructions,
+  e.g. Vampire's <code>-i</code>, in millions: 32000)</li>
 </ul>
+<p>A limit needs <code>T</code> or <code>I</code>.  Without <code>T</code> there is no wall-clock timeout:
+<code>timeout</code> is <code>None</code>, runtimes are not clamped, and PAR2 is undefined.</p>
 <p>Each flag letter is mapped to a CLI template via the <code>builder</code> dict provided
-by the concrete solver subclass.</p>
+by the concrete solver subclass.  An <code>I</code> limit for a solver whose builder
+has no <code>I</code> entry is an error (it would otherwise run unlimited); an empty
+builder only parses (e.g. a limit read back from the database).</p>
 
 
 
@@ -6122,7 +6150,28 @@ by the concrete solver subclass.</p>
 <span class="normal">123</span>
 <span class="normal">124</span>
 <span class="normal">125</span>
-<span class="normal">126</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Limits</span><span class="p">(</span><span class="n">Decorator</span><span class="p">,</span> <span class="n">Translator</span><span class="p">):</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Limits</span><span class="p">(</span><span class="n">Decorator</span><span class="p">,</span> <span class="n">Translator</span><span class="p">):</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Parse a resource-limit string and apply solver-specific CLI flags.</span>
 
 <span class="sd">   `Limits` can operate as either a</span>
@@ -6136,13 +6185,20 @@ by the concrete solver subclass.</p>
 <span class="sd">     flags to the strategy string so the solver receives them as part of its</span>
 <span class="sd">     options input.</span>
 
-<span class="sd">   The limit string uses the format `T&lt;seconds&gt;[-M&lt;gigabytes&gt;]`, e.g.:</span>
+<span class="sd">   The limit string is `-`-separated parts, each a letter and a number, e.g.:</span>
 
 <span class="sd">   - `&quot;T10&quot;` — 10-second CPU/wall-clock limit</span>
 <span class="sd">   - `&quot;T10-M4&quot;` — 10 seconds and 4 GB memory limit</span>
+<span class="sd">   - `&quot;I32&quot;` — 32 x 10^9 instructions (solvers that count instructions,</span>
+<span class="sd">     e.g. Vampire&#39;s `-i`, in millions: 32000)</span>
+
+<span class="sd">   A limit needs `T` or `I`.  Without `T` there is no wall-clock timeout:</span>
+<span class="sd">   `timeout` is `None`, runtimes are not clamped, and PAR2 is undefined.</span>
 
 <span class="sd">   Each flag letter is mapped to a CLI template via the `builder` dict provided</span>
-<span class="sd">   by the concrete solver subclass.</span>
+<span class="sd">   by the concrete solver subclass.  An `I` limit for a solver whose builder</span>
+<span class="sd">   has no `I` entry is an error (it would otherwise run unlimited); an empty</span>
+<span class="sd">   builder only parses (e.g. a limit read back from the database).</span>
 <span class="sd">   &quot;&quot;&quot;</span>
 
    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -6158,9 +6214,14 @@ by the concrete solver subclass.</p>
          <span class="n">cmdline</span><span class="o">=</span><span class="n">cmdline</span><span class="p">,</span>
       <span class="p">)</span>
       <span class="n">lims</span> <span class="o">=</span> <span class="p">{</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">limit</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;-&quot;</span><span class="p">)</span> <span class="k">if</span> <span class="n">x</span><span class="p">}</span>
-      <span class="k">assert</span> <span class="s2">&quot;T&quot;</span> <span class="ow">in</span> <span class="n">lims</span>
-      <span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">lims</span><span class="p">[</span><span class="s2">&quot;T&quot;</span><span class="p">])</span>
+      <span class="k">assert</span> <span class="p">(</span><span class="s2">&quot;T&quot;</span> <span class="ow">in</span> <span class="n">lims</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">&quot;I&quot;</span> <span class="ow">in</span> <span class="n">lims</span><span class="p">),</span> \
+         <span class="sa">f</span><span class="s2">&quot;solverpy: limit needs T (seconds) or I (10^9 instructions): </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2">&quot;</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">lims</span><span class="p">[</span><span class="s2">&quot;T&quot;</span><span class="p">])</span> <span class="k">if</span> <span class="s2">&quot;T&quot;</span> <span class="ow">in</span> <span class="n">lims</span> <span class="k">else</span> <span class="kc">None</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">lims</span><span class="p">[</span><span class="s2">&quot;M&quot;</span><span class="p">])</span> <span class="k">if</span> <span class="s2">&quot;M&quot;</span> <span class="ow">in</span> <span class="n">lims</span> <span class="k">else</span> <span class="kc">None</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">instructions</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">lims</span><span class="p">[</span><span class="s2">&quot;I&quot;</span><span class="p">])</span> <span class="k">if</span> <span class="s2">&quot;I&quot;</span> <span class="ow">in</span> <span class="n">lims</span> <span class="k">else</span> <span class="kc">None</span>
+      <span class="k">if</span> <span class="n">builder</span> <span class="ow">and</span> <span class="p">(</span><span class="s2">&quot;I&quot;</span> <span class="ow">in</span> <span class="n">lims</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="s2">&quot;I&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">builder</span><span class="p">):</span>
+         <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;solverpy: instruction limit not supported by this solver: </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
       <span class="k">try</span><span class="p">:</span>
          <span class="n">lims</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">build</span><span class="p">(</span><span class="n">builder</span><span class="p">[</span><span class="n">x</span><span class="p">],</span> <span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="ow">in</span> <span class="n">lims</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">builder</span>
@@ -6188,14 +6249,23 @@ by the concrete solver subclass.</p>
       <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span>
 
    <span class="k">def</span><span class="w"> </span><span class="fm">__lt__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">&quot;Limits&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">      </span><span class="sd">&quot;&quot;&quot;Less in some resource this limit bounds; `None` if incomparable</span>
+<span class="sd">      (`other` does not bound a resource this one does, or time vs</span>
+<span class="sd">      instructions).&quot;&quot;&quot;</span>
       <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">other</span><span class="o">.</span><span class="n">limit</span><span class="p">:</span>
+         <span class="k">return</span> <span class="kc">None</span>
+      <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+         <span class="k">return</span> <span class="kc">None</span>
+      <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
          <span class="k">return</span> <span class="kc">None</span>
       <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">other</span><span class="o">.</span><span class="n">memory</span><span class="p">:</span>
          <span class="k">return</span> <span class="kc">None</span>
-      <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">:</span>
-         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="o">&lt;</span> <span class="n">other</span><span class="o">.</span><span class="n">timeout</span><span class="p">)</span>
-      <span class="k">else</span><span class="p">:</span>
-         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="o">&lt;</span> <span class="n">other</span><span class="o">.</span><span class="n">timeout</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">&lt;</span> <span class="n">other</span><span class="o">.</span><span class="n">memory</span><span class="p">)</span>
+      <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
+         <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">timeout</span><span class="p">),</span>
+         <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">instructions</span><span class="p">),</span>
+         <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">memory</span><span class="p">),</span>
+      <span class="p">]</span>
+      <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="n">b</span> <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="n">pairs</span> <span class="k">if</span> <span class="n">a</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
 
    <span class="c1">#def __le__(self, other):</span>
    <span class="c1">#   return (self.key == other.key) or (self &lt; other)</span>
@@ -6274,22 +6344,23 @@ by the concrete solver subclass.</p>
 <div class="doc doc-object doc-function">
 
 
-<h4 id="solverpy.solver.plugins.shell.limits.Limits.decorate" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">decorate</span><span class="p">(</span><span class="n">cmd</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">instance</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">strategy</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span></code>
+<h4 id="solverpy.solver.plugins.shell.limits.Limits.__lt__" class="doc doc-heading">
+            <code class="highlight language-python"><span class="fm">__lt__</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n">Limits</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span></code>
 
 </h4>
 
 
     <div class="doc doc-contents ">
 
-        <p>Append limit flags to <em>cmd</em> when <code>cmdline=True</code> (no-op otherwise).</p>
-<p>An optional <code>/dev/stdin</code> suffix is appended when <code>inputfile=True</code> so that
-solvers that read the problem from stdin receive the correct filename.</p>
+        <p>Less in some resource this limit bounds; <code>None</code> if incomparable
+(<code>other</code> does not bound a resource this one does, or time vs
+instructions).</p>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/solver/plugins/shell/limits.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 94</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 93</span>
+<span class="normal"> 94</span>
 <span class="normal"> 95</span>
 <span class="normal"> 96</span>
 <span class="normal"> 97</span>
@@ -6305,7 +6376,65 @@ solvers that read the problem from stdin receive the correct filename.</p>
 <span class="normal">107</span>
 <span class="normal">108</span>
 <span class="normal">109</span>
-<span class="normal">110</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">decorate</span><span class="p">(</span>
+<span class="normal">110</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__lt__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">&quot;Limits&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">   </span><span class="sd">&quot;&quot;&quot;Less in some resource this limit bounds; `None` if incomparable</span>
+<span class="sd">   (`other` does not bound a resource this one does, or time vs</span>
+<span class="sd">   instructions).&quot;&quot;&quot;</span>
+   <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">other</span><span class="o">.</span><span class="n">limit</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">None</span>
+   <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+      <span class="k">return</span> <span class="kc">None</span>
+   <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+      <span class="k">return</span> <span class="kc">None</span>
+   <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">other</span><span class="o">.</span><span class="n">memory</span><span class="p">:</span>
+      <span class="k">return</span> <span class="kc">None</span>
+   <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span>
+      <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">timeout</span><span class="p">),</span>
+      <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">instructions</span><span class="p">),</span>
+      <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">memory</span><span class="p">),</span>
+   <span class="p">]</span>
+   <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="n">b</span> <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="n">pairs</span> <span class="k">if</span> <span class="n">a</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="solverpy.solver.plugins.shell.limits.Limits.decorate" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">decorate</span><span class="p">(</span><span class="n">cmd</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">instance</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">strategy</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span></code>
+
+</h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Append limit flags to <em>cmd</em> when <code>cmdline=True</code> (no-op otherwise).</p>
+<p>An optional <code>/dev/stdin</code> suffix is appended when <code>inputfile=True</code> so that
+solvers that read the problem from stdin receive the correct filename.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>packages/solverpy/src/solverpy/solver/plugins/shell/limits.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">decorate</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">cmd</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
    <span class="n">instance</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
@@ -6344,12 +6473,12 @@ solvers that read the problem from stdin receive the correct filename.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/solver/plugins/shell/limits.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">71</span>
-<span class="normal">72</span>
-<span class="normal">73</span>
-<span class="normal">74</span>
-<span class="normal">75</span>
-<span class="normal">76</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">solver</span><span class="p">:</span> <span class="s2">&quot;SolverPy&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">83</span>
+<span class="normal">84</span>
+<span class="normal">85</span>
+<span class="normal">86</span>
+<span class="normal">87</span>
+<span class="normal">88</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">solver</span><span class="p">:</span> <span class="s2">&quot;SolverPy&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Register as a decorator or translator depending on `cmdline`.&quot;&quot;&quot;</span>
    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cmdline</span><span class="p">:</span>
       <span class="n">solver</span><span class="o">.</span><span class="n">decorators</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
@@ -6377,16 +6506,16 @@ solvers that read the problem from stdin receive the correct filename.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/solver/plugins/shell/limits.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">112</span>
-<span class="normal">113</span>
-<span class="normal">114</span>
-<span class="normal">115</span>
-<span class="normal">116</span>
-<span class="normal">117</span>
-<span class="normal">118</span>
-<span class="normal">119</span>
-<span class="normal">120</span>
-<span class="normal">121</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">translate</span><span class="p">(</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">translate</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">instance</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
    <span class="n">strategy</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
@@ -6467,10 +6596,10 @@ solvers that read the problem from stdin receive the correct filename.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../../..", "features": [], "search": "../../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../../..", "features": [], "search": "../../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../../../../js/solverpy.js"></script>
       

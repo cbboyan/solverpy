@@ -3,8 +3,8 @@
 skinparam backgroundColor transparent
 
 dataclass solverpy.setups.Setup {
-   + benchmarks : list[Bid] 
-   + strategies : list[Sid] 
+   + bidlist : list[Bid] 
+   + sidlist : list[Sid] 
    + cores : int
    + limit : str
    --

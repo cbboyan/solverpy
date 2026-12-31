@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -56,7 +56,7 @@
     
       <link rel="stylesheet" href="../../../../../css/color.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6299,11 +6299,7 @@ etc.) so that subclasses only need to override what they want to change.</p>
 
 
         <p>Progress reporter that writes to the Python logger and markdown report.</p>
-<p>
-<div class="image-container">
-   <img src="../../../../../dia/task-logtalker.svg" alt="task-logtalker" class="clickable-image">
-</div>
-</p>
+<p>[Errno 2] No such file or directory: 'plantuml'</p>
 <p>Calls <code>summary.legend</code> in <code>begin</code> and <code>summary.summarize</code> in <code>end</code> to
 write structured tables to the <code>.md</code> report file.  Periodic progress
 updates are emitted via <code>logger.info</code> at exponentially growing intervals
@@ -6672,7 +6668,21 @@ ones that should display tqdm bars instead.</p>
 <span class="normal">382</span>
 <span class="normal">383</span>
 <span class="normal">384</span>
-<span class="normal">385</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">LogTalker</span><span class="p">(</span><span class="n">Talker</span><span class="p">):</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">LogTalker</span><span class="p">(</span><span class="n">Talker</span><span class="p">):</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">   Progress reporter that writes to the Python logger and markdown report.</span>
 
@@ -6728,6 +6738,9 @@ ones that should display tqdm bars instead.</p>
       <span class="bp">self</span><span class="o">.</span><span class="n">_headless</span> <span class="o">=</span> <span class="n">headless</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_last_time</span> <span class="o">=</span> <span class="kc">None</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_suspend_info</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+      <span class="c1"># Checkpoint reporting at multiples of the job&#39;s cutoff</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
       <span class="c1"># Tuning state shared with LoopTalker</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_tune_iters</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_tune_header</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -6789,6 +6802,8 @@ ones that should display tqdm bars instead.</p>
 <span class="w">      </span><span class="sd">&quot;&quot;&quot;Reset per-job counters and log the start of the next job.&quot;&quot;&quot;</span>
       <span class="n">jname</span> <span class="o">=</span> <span class="n">jobname</span><span class="p">(</span><span class="o">*</span><span class="n">job</span><span class="p">)</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_solved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unsolved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span> <span class="o">=</span> <span class="mi">0</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span> <span class="o">=</span> <span class="n">job</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">limits</span><span class="o">.</span><span class="n">timeout</span>
+      <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_job_index</span> <span class="o">+=</span> <span class="mi">1</span>
       <span class="n">nick</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_total_nicks</span><span class="p">[</span><span class="n">job</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">3</span><span class="p">]]</span>
       <span class="n">dw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nick_dw</span>
@@ -6855,6 +6870,15 @@ ones that should display tqdm bars instead.</p>
          <span class="n">prefix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;done </span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> @ </span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">s&quot;</span>
          <span class="n">waiting</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;# waiting </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_wait_total</span><span class="si">}</span><span class="s2"> tasks&quot;</span>
          <span class="n">logme</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">bar</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">waiting</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+      <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span> <span class="ow">and</span> <span class="n">after</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span>
+         <span class="c1"># This task&#39;s own completion may have crossed the checkpoint, so</span>
+         <span class="c1"># its contribution to _solved is not yet decided as of the</span>
+         <span class="c1"># checkpoint moment -- report the count from just before it.</span>
+         <span class="n">solved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solved</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">new</span> <span class="ow">is</span> <span class="kc">True</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+         <span class="n">prefix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;checkpoint @ </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">s&quot;</span>
+         <span class="n">logme</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="se">\t</span><span class="s2">solved=</span><span class="si">{</span><span class="n">solved</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+         <span class="k">while</span> <span class="n">after</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span>
 
    <span class="c1"># --- Tuning event defaults (log-based) ---</span>
 
@@ -7108,7 +7132,10 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">100</span>
 <span class="normal">101</span>
 <span class="normal">102</span>
-<span class="normal">103</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headless</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headless</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">   Args:</span>
 <span class="sd">       headless: if ``True``, emit ``INFO`` log lines for each job</span>
@@ -7119,6 +7146,9 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
    <span class="bp">self</span><span class="o">.</span><span class="n">_headless</span> <span class="o">=</span> <span class="n">headless</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_last_time</span> <span class="o">=</span> <span class="kc">None</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_suspend_info</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+   <span class="c1"># Checkpoint reporting at multiples of the job&#39;s cutoff</span>
+   <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+   <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
    <span class="c1"># Tuning state shared with LoopTalker</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_tune_iters</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_tune_header</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -7153,15 +7183,15 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">277</span>
-<span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
-<span class="normal">283</span>
-<span class="normal">284</span>
-<span class="normal">285</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f_mod</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f_mod</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Log the start of a model build.&quot;&quot;&quot;</span>
    <span class="k">del</span> <span class="n">total</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_builder_start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -7192,9 +7222,9 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">320</span>
-<span class="normal">321</span>
-<span class="normal">322</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">score</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">score</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Log completion of model training.&quot;&quot;&quot;</span>
    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;model built: score=</span><span class="si">{</span><span class="n">score</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -7219,16 +7249,16 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">309</span>
-<span class="normal">310</span>
-<span class="normal">311</span>
-<span class="normal">312</span>
-<span class="normal">313</span>
-<span class="normal">314</span>
-<span class="normal">315</span>
-<span class="normal">316</span>
-<span class="normal">317</span>
-<span class="normal">318</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_selected</span><span class="p">(</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_selected</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">iteration</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
    <span class="n">metrics</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]],</span>
@@ -7260,27 +7290,27 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">287</span>
-<span class="normal">288</span>
-<span class="normal">289</span>
-<span class="normal">290</span>
-<span class="normal">291</span>
-<span class="normal">292</span>
-<span class="normal">293</span>
-<span class="normal">294</span>
-<span class="normal">295</span>
-<span class="normal">296</span>
-<span class="normal">297</span>
-<span class="normal">298</span>
-<span class="normal">299</span>
-<span class="normal">300</span>
-<span class="normal">301</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">301</span>
 <span class="normal">302</span>
 <span class="normal">303</span>
 <span class="normal">304</span>
 <span class="normal">305</span>
 <span class="normal">306</span>
-<span class="normal">307</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_step</span><span class="p">(</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_step</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
    <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
@@ -7323,10 +7353,7 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">105</span>
-<span class="normal">106</span>
-<span class="normal">107</span>
-<span class="normal">108</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">108</span>
 <span class="normal">109</span>
 <span class="normal">110</span>
 <span class="normal">111</span>
@@ -7349,7 +7376,10 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">128</span>
 <span class="normal">129</span>
 <span class="normal">130</span>
-<span class="normal">131</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_begin</span><span class="p">(</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_begin</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">jobs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="s2">&quot;SolverJob&quot;</span><span class="p">],</span>
    <span class="o">*</span><span class="p">,</span>
@@ -7398,13 +7428,13 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">179</span>
-<span class="normal">180</span>
-<span class="normal">181</span>
-<span class="normal">182</span>
-<span class="normal">183</span>
-<span class="normal">184</span>
-<span class="normal">185</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_done</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_done</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Log solved/unsolved/error summary for the completed job.&quot;&quot;&quot;</span>
    <span class="n">bar</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;+</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_solved</span><span class="si">}</span><span class="s2"> -</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_unsolved</span><span class="si">}</span><span class="s2"> !</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_errors</span><span class="si">}</span><span class="s2">&quot;</span>
    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_headless</span><span class="p">:</span>
@@ -7433,10 +7463,7 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
-<span class="normal">134</span>
-<span class="normal">135</span>
-<span class="normal">136</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">136</span>
 <span class="normal">137</span>
 <span class="normal">138</span>
 <span class="normal">139</span>
@@ -7447,7 +7474,10 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">144</span>
 <span class="normal">145</span>
 <span class="normal">146</span>
-<span class="normal">147</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_end</span><span class="p">(</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_end</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="s2">&quot;SolverJob&quot;</span><span class="p">,</span> <span class="s2">&quot;Result&quot;</span><span class="p">],</span>
    <span class="n">refjob</span><span class="p">:</span> <span class="s2">&quot;SolverJob | None&quot;</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -7484,13 +7514,13 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">162</span>
-<span class="normal">163</span>
-<span class="normal">164</span>
-<span class="normal">165</span>
-<span class="normal">166</span>
-<span class="normal">167</span>
-<span class="normal">168</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_launch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tasks</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="s2">&quot;Task&quot;</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_launch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tasks</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="s2">&quot;Task&quot;</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Record start time and inject log queue into tasks.&quot;&quot;&quot;</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_last_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_start_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -7519,10 +7549,7 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">149</span>
-<span class="normal">150</span>
-<span class="normal">151</span>
-<span class="normal">152</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">152</span>
 <span class="normal">153</span>
 <span class="normal">154</span>
 <span class="normal">155</span>
@@ -7530,10 +7557,17 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">157</span>
 <span class="normal">158</span>
 <span class="normal">159</span>
-<span class="normal">160</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_next</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">job</span><span class="p">:</span> <span class="s2">&quot;SolverJob&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_next</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">job</span><span class="p">:</span> <span class="s2">&quot;SolverJob&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Reset per-job counters and log the start of the next job.&quot;&quot;&quot;</span>
    <span class="n">jname</span> <span class="o">=</span> <span class="n">jobname</span><span class="p">(</span><span class="o">*</span><span class="n">job</span><span class="p">)</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_solved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unsolved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_errors</span> <span class="o">=</span> <span class="mi">0</span>
+   <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span> <span class="o">=</span> <span class="n">job</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">limits</span><span class="o">.</span><span class="n">timeout</span>
+   <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_job_index</span> <span class="o">+=</span> <span class="mi">1</span>
    <span class="n">nick</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_total_nicks</span><span class="p">[</span><span class="n">job</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">3</span><span class="p">]]</span>
    <span class="n">dw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nick_dw</span>
@@ -7611,12 +7645,7 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">187</span>
-<span class="normal">188</span>
-<span class="normal">189</span>
-<span class="normal">190</span>
-<span class="normal">191</span>
-<span class="normal">192</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">192</span>
 <span class="normal">193</span>
 <span class="normal">194</span>
 <span class="normal">195</span>
@@ -7642,7 +7671,21 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">215</span>
 <span class="normal">216</span>
 <span class="normal">217</span>
-<span class="normal">218</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">   Update counters and emit periodic progress log lines.</span>
 
@@ -7674,6 +7717,15 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
       <span class="n">prefix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;done </span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> @ </span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">0.3f</span><span class="si">}</span><span class="s2">s&quot;</span>
       <span class="n">waiting</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;# waiting </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_wait_total</span><span class="si">}</span><span class="s2"> tasks&quot;</span>
       <span class="n">logme</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">bar</span><span class="si">}</span><span class="se">\t</span><span class="si">{</span><span class="n">waiting</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+   <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span> <span class="ow">and</span> <span class="n">after</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span>
+      <span class="c1"># This task&#39;s own completion may have crossed the checkpoint, so</span>
+      <span class="c1"># its contribution to _solved is not yet decided as of the</span>
+      <span class="c1"># checkpoint moment -- report the count from just before it.</span>
+      <span class="n">solved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solved</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">new</span> <span class="ow">is</span> <span class="kc">True</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+      <span class="n">prefix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;checkpoint @ </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="si">:</span><span class="s2">0.1f</span><span class="si">}</span><span class="s2">s&quot;</span>
+      <span class="n">logme</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="se">\t</span><span class="s2">solved=</span><span class="si">{</span><span class="n">solved</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+      <span class="k">while</span> <span class="n">after</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span><span class="p">:</span>
+         <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_next</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_checkpoint_cutoff</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -7696,14 +7748,14 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">170</span>
-<span class="normal">171</span>
-<span class="normal">172</span>
-<span class="normal">173</span>
-<span class="normal">174</span>
-<span class="normal">175</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">175</span>
 <span class="normal">176</span>
-<span class="normal">177</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_taskdone</span><span class="p">(</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">eval_taskdone</span><span class="p">(</span>
    <span class="bp">self</span><span class="p">,</span>
    <span class="n">task</span><span class="p">:</span> <span class="s2">&quot;SolverTask&quot;</span><span class="p">,</span>
    <span class="n">result</span><span class="p">:</span> <span class="s2">&quot;Result&quot;</span><span class="p">,</span>
@@ -7733,21 +7785,7 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">324</span>
-<span class="normal">325</span>
-<span class="normal">326</span>
-<span class="normal">327</span>
-<span class="normal">328</span>
-<span class="normal">329</span>
-<span class="normal">330</span>
-<span class="normal">331</span>
-<span class="normal">332</span>
-<span class="normal">333</span>
-<span class="normal">334</span>
-<span class="normal">335</span>
-<span class="normal">336</span>
-<span class="normal">337</span>
-<span class="normal">338</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">338</span>
 <span class="normal">339</span>
 <span class="normal">340</span>
 <span class="normal">341</span>
@@ -7782,7 +7820,21 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 <span class="normal">370</span>
 <span class="normal">371</span>
 <span class="normal">372</span>
-<span class="normal">373</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">train_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span>
+<span class="normal">378</span>
+<span class="normal">379</span>
+<span class="normal">380</span>
+<span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">train_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Write training-file statistics to the report.&quot;&quot;&quot;</span>
    <span class="k">if</span> <span class="ow">not</span> <span class="n">stats</span><span class="p">:</span>
       <span class="k">return</span>
@@ -7854,18 +7906,18 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span>
-<span class="normal">233</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_phase_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">iters</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_phase_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">iters</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Start a tuning phase: write heading to report and reset trial table.&quot;&quot;&quot;</span>
    <span class="k">del</span> <span class="n">timeout</span>
    <span class="n">report</span> <span class="o">=</span> <span class="n">markdown</span><span class="o">.</span><span class="n">newline</span><span class="p">()</span> <span class="o">+</span> <span class="n">markdown</span><span class="o">.</span><span class="n">heading</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Tuning `</span><span class="si">{</span><span class="n">nick</span><span class="si">}</span><span class="s2">`&quot;</span><span class="p">,</span>
@@ -7899,24 +7951,24 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">258</span>
-<span class="normal">259</span>
-<span class="normal">260</span>
-<span class="normal">261</span>
-<span class="normal">262</span>
-<span class="normal">263</span>
-<span class="normal">264</span>
-<span class="normal">265</span>
-<span class="normal">266</span>
-<span class="normal">267</span>
-<span class="normal">268</span>
-<span class="normal">269</span>
-<span class="normal">270</span>
-<span class="normal">271</span>
-<span class="normal">272</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">272</span>
 <span class="normal">273</span>
 <span class="normal">274</span>
-<span class="normal">275</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_phase_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_phase_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Write the completed phase&#39;s trial table to the report.&quot;&quot;&quot;</span>
    <span class="k">del</span> <span class="n">nick</span>
    <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tune_table</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tune_header</span>
@@ -7956,16 +8008,16 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">235</span>
-<span class="normal">236</span>
-<span class="normal">237</span>
-<span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
-<span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_trial_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">it</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_trial_begin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">nick</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">it</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Record the current trial description; log if ``_headless``.&quot;&quot;&quot;</span>
    <span class="k">del</span> <span class="n">nick</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_tune_it</span> <span class="o">=</span> <span class="n">it</span> <span class="o">+</span> <span class="mi">1</span>
@@ -7997,17 +8049,17 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/report/talker/logtalker.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">246</span>
-<span class="normal">247</span>
-<span class="normal">248</span>
-<span class="normal">249</span>
-<span class="normal">250</span>
-<span class="normal">251</span>
-<span class="normal">252</span>
-<span class="normal">253</span>
-<span class="normal">254</span>
-<span class="normal">255</span>
-<span class="normal">256</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_trial_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tune_trial_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Append the completed trial&#39;s stats to the phase table.&quot;&quot;&quot;</span>
    <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tune_table</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_tune_table</span><span class="o">.</span><span class="n">append</span><span class="p">((</span>
@@ -8089,10 +8141,10 @@ visual progress bar (<code>EvalTalker</code>) handles that role.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": [], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": [], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../../../js/solverpy.js"></script>
       

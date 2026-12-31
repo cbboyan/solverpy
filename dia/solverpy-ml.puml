@@ -3,7 +3,7 @@
 skinparam backgroundColor transparent
 
 dataclass solverpy.setups.Setup {
-   + strategies : list[Sid]
+   + sidlist : list[Sid]
    + dataname : str
    + loops : int
    ...

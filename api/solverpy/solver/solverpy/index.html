@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -56,7 +56,7 @@
     
       <link rel="stylesheet" href="../../../../css/color.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3933,6 +3933,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#solverpy.solver.solverpy.SolverPy.limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solverpy.solver.solverpy.SolverPy.statuses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5913,6 +5924,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#solverpy.solver.solverpy.SolverPy.limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solverpy.solver.solverpy.SolverPy.statuses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6181,7 +6203,13 @@ this class and supply the actual solver binary invocation.</p>
 <span class="normal">112</span>
 <span class="normal">113</span>
 <span class="normal">114</span>
-<span class="normal">115</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SolverPy</span><span class="p">(</span><span class="n">PluginSolver</span><span class="p">):</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SolverPy</span><span class="p">(</span><span class="n">PluginSolver</span><span class="p">):</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">   Extends `PluginSolver` with resource limits and cached-result simulation.</span>
 
@@ -6201,7 +6229,7 @@ this class and supply the actual solver binary invocation.</p>
 <span class="sd">          plugins: additional plugins to register (a `Limiter` is always appended).</span>
 <span class="sd">          **kwargs: forwarded to `PluginSolver.__init__`.</span>
 <span class="sd">      &quot;&quot;&quot;</span>
-      <span class="k">assert</span> <span class="n">limits</span><span class="o">.</span><span class="n">limit</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;T&quot;</span><span class="p">)</span>
+      <span class="k">assert</span> <span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="p">:</span> <span class="n">Limits</span> <span class="o">=</span> <span class="n">limits</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_exitcode</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
       <span class="bp">self</span><span class="o">.</span><span class="n">_timeouts</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
@@ -6234,7 +6262,8 @@ this class and supply the actual solver binary invocation.</p>
             <span class="k">return</span> <span class="kc">None</span>
       <span class="k">elif</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
          <span class="c1"># the cached result is solved</span>
-         <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;runtime&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span><span class="p">:</span>
+         <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> \
+               <span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">&quot;runtime&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span><span class="p">):</span>
             <span class="c1">#if result[&quot;runtime&quot;] &gt; self.timeout:</span>
             <span class="c1"># simulated timeout</span>
             <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span>
@@ -6255,6 +6284,11 @@ this class and supply the actual solver binary invocation.</p>
          <span class="k">return</span> <span class="kc">None</span>
       <span class="c1"># the result is applicable without changes</span>
       <span class="k">return</span> <span class="n">result</span>
+
+   <span class="nd">@property</span>
+   <span class="k">def</span><span class="w"> </span><span class="nf">limits</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Limits</span><span class="p">:</span>
+<span class="w">      </span><span class="sd">&quot;&quot;&quot;This solver&#39;s resource limits (time/memory).&quot;&quot;&quot;</span>
+      <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span>
 
    <span class="nd">@property</span>
    <span class="k">def</span><span class="w"> </span><span class="nf">timeouts</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
@@ -6282,6 +6316,28 @@ this class and supply the actual solver binary invocation.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="solverpy.solver.solverpy.SolverPy.limits" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">limits</span><span class="p">:</span> <span class="n">Limits</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+</h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>This solver's resource limits (time/memory).</p>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-attribute">
 
@@ -6521,7 +6577,7 @@ this class and supply the actual solver binary invocation.</p>
 <span class="sd">       plugins: additional plugins to register (a `Limiter` is always appended).</span>
 <span class="sd">       **kwargs: forwarded to `PluginSolver.__init__`.</span>
 <span class="sd">   &quot;&quot;&quot;</span>
-   <span class="k">assert</span> <span class="n">limits</span><span class="o">.</span><span class="n">limit</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;T&quot;</span><span class="p">)</span>
+   <span class="k">assert</span> <span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">limits</span><span class="o">.</span><span class="n">instructions</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="p">:</span> <span class="n">Limits</span> <span class="o">=</span> <span class="n">limits</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_exitcode</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
    <span class="bp">self</span><span class="o">.</span><span class="n">_timeouts</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
@@ -6585,7 +6641,8 @@ this class and supply the actual solver binary invocation.</p>
 <span class="normal"> 97</span>
 <span class="normal"> 98</span>
 <span class="normal"> 99</span>
-<span class="normal">100</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="s2">&quot;Result&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Result | None&quot;</span><span class="p">:</span>
+<span class="normal">100</span>
+<span class="normal">101</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">simulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="s2">&quot;Result&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Result | None&quot;</span><span class="p">:</span>
    <span class="s2">&quot;Simulate run from the past result.&quot;</span>
    <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">timeouts</span><span class="p">:</span>
       <span class="c1">#if result[&quot;status&quot;] not in self.success: # we might want this?</span>
@@ -6597,7 +6654,8 @@ this class and supply the actual solver binary invocation.</p>
          <span class="k">return</span> <span class="kc">None</span>
    <span class="k">elif</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;status&quot;</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">success</span><span class="p">:</span>
       <span class="c1"># the cached result is solved</span>
-      <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;runtime&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span><span class="p">:</span>
+      <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">and</span> \
+            <span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">&quot;runtime&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limits</span><span class="o">.</span><span class="n">timeout</span><span class="p">):</span>
          <span class="c1">#if result[&quot;runtime&quot;] &gt; self.timeout:</span>
          <span class="c1"># simulated timeout</span>
          <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span>
@@ -6689,10 +6747,10 @@ this class and supply the actual solver binary invocation.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": [], "search": "../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": [], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../../js/solverpy.js"></script>
       

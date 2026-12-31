@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../../img/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,7 +29,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -56,7 +56,7 @@
     
       <link rel="stylesheet" href="../../../../../css/color.css">
     
-    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5917,8 +5917,7 @@
 
         <p>The <code>vampire</code> automated theorem prover for first-order logic.</p>
 <p>The strategy (sid) supplies Vampire's command-line options, appended
-after the static options. Output includes a TPTP proof and a <code>--stat
-full</code> statistics block, parsed by
+after the static options. Output includes a TPTP proof and a <code>--stat full</code> statistics block, parsed by
 <a class="autorefs autorefs-internal" title="process(output: str) -> Result" href="#solverpy.solver.atp.vampire.Vampire.process"><code>process</code></a>. Status is
 decided by the <a class="autorefs autorefs-internal" href="../../plugins/status/tptp/#solverpy.solver.plugins.status.tptp.Tptp"><code>Tptp</code></a> plugin
 from the TSTP <code>SZS status</code> line.</p>
@@ -5932,8 +5931,7 @@ from the TSTP <code>SZS status</code> line.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>packages/solverpy/src/solverpy/solver/atp/vampire.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">35</span>
-<span class="normal">36</span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">36</span>
 <span class="normal">37</span>
 <span class="normal">38</span>
 <span class="normal">39</span>
@@ -5974,7 +5972,8 @@ from the TSTP <code>SZS status</code> line.</p>
 <span class="normal">74</span>
 <span class="normal">75</span>
 <span class="normal">76</span>
-<span class="normal">77</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Vampire</span><span class="p">(</span><span class="n">ShellSolver</span><span class="p">):</span>
+<span class="normal">77</span>
+<span class="normal">78</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Vampire</span><span class="p">(</span><span class="n">ShellSolver</span><span class="p">):</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">   The `vampire` automated theorem prover for first-order logic.</span>
 
@@ -6049,11 +6048,11 @@ from the TSTP <code>SZS status</code> line.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>packages/solverpy/src/solverpy/solver/atp/vampire.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">73</span>
-<span class="normal">74</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">74</span>
 <span class="normal">75</span>
 <span class="normal">76</span>
-<span class="normal">77</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Result&quot;</span><span class="p">:</span>
+<span class="normal">77</span>
+<span class="normal">78</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Result&quot;</span><span class="p">:</span>
 <span class="w">   </span><span class="sd">&quot;&quot;&quot;Parse Vampire&#39;s `--stat full` statistics block into a result dict.&quot;&quot;&quot;</span>
    <span class="n">result</span> <span class="o">=</span> <span class="n">patterns</span><span class="o">.</span><span class="n">keyval</span><span class="p">(</span><span class="n">V_PAT</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">V_TABLE</span><span class="p">)</span>
    <span class="n">result</span> <span class="o">=</span> <span class="n">patterns</span><span class="o">.</span><span class="n">mapval</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">human</span><span class="o">.</span><span class="n">numeric</span><span class="p">)</span>
@@ -6129,10 +6128,10 @@ from the TSTP <code>SZS status</code> line.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": [], "search": "../../../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": [], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../../../js/solverpy.js"></script>
       
