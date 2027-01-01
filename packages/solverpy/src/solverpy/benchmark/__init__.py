@@ -280,6 +280,6 @@ You will see the progress of the experiments on the screen.  Once finished, you 
 | `log` | Console log for each `solverpy` experiment run. |
 | `outputs` | Raw solver output files for each solver run (only if selected). |
 
-Now run the script again and notice that it finished much faster.  It is because the cached results were reused and no solvers were actually launched.  So be careful and always clean the database if you want to force recompute.  Simply delete all the directories in `solverpy_db` except `strats` (see the script `clean_db.sh` in the [example archive](https://github.com/cbboyan/solverpy/raw/main/docs/example.tar.gz)).
+Now run the script again and notice that it finished much faster.  It is because the cached results were reused and no solvers were actually launched.  To recompute, run `solverpy clean` in the project directory. This keeps `strats/` and `confs/` and removes cached results including `sqlite/`.
 
 """

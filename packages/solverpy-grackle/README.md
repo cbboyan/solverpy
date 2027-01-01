@@ -63,7 +63,8 @@ The SID prefix, worker count and trainer penalty do not affect it.
 Grackle checks the same fingerprint on JSON hits. The fingerprint does
 not cover problem contents or wrapper code. Choose a fresh database root
 when changing either.
-Back up `confs/` and `sqlite/` before using `solverpy clean`.
+`solverpy clean` preserves `confs/` and `strats/` but removes JSON and
+SQLite caches. Back up `sqlite/` first to retain specialization results.
 
 Each Grackle SQLite file has one `environment` row. Inspect it with
 `SELECT fingerprint, description FROM environment;`. The description is

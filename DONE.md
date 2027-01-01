@@ -263,7 +263,7 @@ Added two more CLI subcommands and fixed the log filename.
   `setups.launch()`; calls `log.init(filename)` early so the log is named after the
   YAML file (e.g. `eval-eprover.yml.log`) rather than the script path
 - `scripts/clean.py`: new `solverpy clean` subcommand; requires `solverpy_db/` in cwd,
-  deletes all its subdirectories except `strats/`, prompts for confirmation unless `-y`
+  deletes all its subdirectories except `strats/` and `confs/`, prompts for confirmation unless `-y`
 - `tools/log.py`: `init()` and `filename()` accept optional `name` parameter; `init()`
   is now idempotent (returns early if already initialised); falls back to
   `os.path.basename(sys.argv[0])` when no name given

@@ -21,9 +21,8 @@ Relevant code:
 
 ### clean
 
-Make `solverpy clean` respect `SOLVERPY_DB` and protect Grackle configuration
-sources and shared SQLite measurements. Cover custom roots and confirmation
-in CLI tests. Until then, see the backup warning in the command reference.
+Make `solverpy clean` respect `SOLVERPY_DB`. Test custom roots and show
+the resolved target in the confirmation prompt.
 
 ### dbcache
 

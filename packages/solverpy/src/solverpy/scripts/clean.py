@@ -9,7 +9,7 @@ def main(args):
       print("error: no solverpy_db directory found in current directory.", file=sys.stderr)
       sys.exit(1)
 
-   targets = [d for d in db.iterdir() if d.is_dir() and d.name != "strats"]
+   targets = [d for d in db.iterdir() if d.is_dir() and d.name not in {"strats", "confs"}]
    if not targets:
       print("Nothing to clean.")
       return
@@ -29,8 +29,8 @@ def main(args):
 def register(subparsers):
    p = subparsers.add_parser(
       "clean",
-      help="Delete all solverpy_db subdirectories except strats/.",
-      description="Delete all subdirectories of solverpy_db/ in the current directory, except strats/.",
+      help="Delete all solverpy_db subdirectories except strats/ and confs/.",
+      description="Delete all subdirectories of solverpy_db/ in the current directory, except strats/ and confs/.",
    )
    p.add_argument("-y", "-f", "--yes", "--force", dest="yes",
                   action="store_true", help="Skip confirmation prompt.")
