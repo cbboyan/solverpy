@@ -21,7 +21,11 @@ class Jsons(CachedProvider):
       sid: str,
       limit: (str | None) = None,  # TODO: make just `str` here?
       caching: bool = False,
+      environment: str | None = None,
+      required: tuple[str, ...] = (),
    ):
+      self.environment = environment
+      self.required = required
       CachedProvider.__init__(
          self,
          bid,
@@ -37,6 +41,10 @@ class Jsons(CachedProvider):
    ) -> (dict[str, Any] | None):
       if task.problem in self.cache:
          result = self.cache[task.problem]
+         if self.environment and result.get("environment") != self.environment:
+            return None
+         if not all(k in result for k in self.required):
+            return None
          return task.solver.simulate(result)
       return None
 
@@ -45,7 +53,11 @@ class Jsons(CachedProvider):
       task: "SolverTask",
       result: dict[str, Any],
    ) -> None:
-      if task.solver.valid(result):
+      if task.solver.valid(result) and not result.get("simulated"):
+         if self.environment:
+            result = dict(result, environment=self.environment)
+         if self.cache.get(task.problem) == result:
+            return
          self.cache[task.problem] = result
          self._uptodate = False
 

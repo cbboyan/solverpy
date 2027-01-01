@@ -37,11 +37,14 @@ class Solved(CachedProvider):
       task: "SolverTask",
       result: dict[str, Any],
    ) -> None:
+      problem = delfix(task.problem, self._delfix)
       if task.solver.solved(result):
-         problem = delfix(task.problem, self._delfix)
          if problem not in self.cache:
             self.cache.add(problem)
             self._uptodate = False
+      elif problem in self.cache and not result.get("simulated"):
+         self.cache.remove(problem)
+         self._uptodate = False
 
    def load(self) -> None:
       super().load()

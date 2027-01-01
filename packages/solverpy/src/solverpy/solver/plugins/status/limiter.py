@@ -8,14 +8,10 @@ if TYPE_CHECKING:
 
 
 class Limiter(Decorator):
-   """Cap `runtime` at the time limit and stamp `limit` onto the result.
+   """Record the resource limits alongside the measured runtime.
 
-   Two jobs in `update()`:
-
-   1. If `result["status"]` is a timeout status *or* `result["runtime"]`
-      already exceeds the time limit, clamp `result["runtime"]` to the
-      limit value so that cached timeouts always report a consistent duration.
-   2. Set `result["limit"]` to the limit string (e.g. `"T10"`).
+   Outcomes are independent of scoring. A quick failure keeps its elapsed
+   runtime, and a timeout is identified by the solver's status vocabulary.
 
    The `limit` key is **required** by
    [`SolverPy.simulate`][solverpy.solver.solverpy.SolverPy.simulate] for
@@ -29,8 +25,6 @@ class Limiter(Decorator):
    def register(self, solver: "SolverPy") -> None:
       """Append to decorators and cache references to the solver's limit info."""
       super().register(solver)
-      self.timeouts = solver.timeouts
-      self.timeout = solver._limits.timeout
       self.limit = solver._limits.limit
 
    def update(
@@ -40,13 +34,8 @@ class Limiter(Decorator):
       output: Any,
       result: "Result",
    ) -> None:
-      """Clamp `runtime` and set `result["limit"]`."""
+      """Record the limit alongside the original status."""
       del instance, strategy, output # unused arguments
       if (not result) or ("status" not in result) or ("runtime" not in result):
          return
-      if (self.timeout is not None) and \
-            ((result["status"] in self.timeouts) or \
-             (result["runtime"] > self.timeout)):
-         result["runtime"] = self.timeout
       result["limit"] = self.limit
-

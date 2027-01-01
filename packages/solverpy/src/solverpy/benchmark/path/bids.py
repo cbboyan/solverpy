@@ -69,6 +69,9 @@ def path(
    p_bid = bidpath(bid)
    if os.path.isfile(p_bid):
       p_bid = os.path.dirname(p_bid)
+   elif not os.path.exists(p_bid) and os.path.isfile(bid):
+      # Local Grackle lists contain paths relative to the benchmark root.
+      p_bid = os.getenv("SOLVERPY_BENCHMARKS", DEFAULT_NAME)
    if flatten and problem:
       problem = problem.replace("/", "_._" if flatten is True else flatten)
    return os.path.join(p_bid, problem).rstrip("/")
@@ -98,13 +101,17 @@ def problems(
        The list of all benchmark problems.  The pair (`bid`, `problem`) is
            a unique problem identifier.
    """
-   if bid in cache:
-      return cache[bid]
    p_bid = bidpath(bid)
+   if not os.path.exists(p_bid) and os.path.isfile(bid):
+      p_bid = bid
+   key = os.path.abspath(p_bid)
+   if key in cache:
+      return cache[key]
    if os.path.isfile(p_bid):
-      probs = open(p_bid).read().strip().split("\n")
+      with open(p_bid) as stream:
+         probs = [line.strip() for line in stream if line.strip()]
    else:  # now os.path.isdir(p_bid) holds
       probs = [x for x in os.listdir(p_bid) \
          if os.path.isfile(os.path.join(p_bid,x))]
-   cache[bid] = probs
+   cache[key] = probs
    return probs

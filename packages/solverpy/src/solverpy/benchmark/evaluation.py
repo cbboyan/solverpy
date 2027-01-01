@@ -78,7 +78,7 @@ def run(
          raise ValueError(
             f"solvedby needs a time limit (T) to simulate timeouts: {solver}")
       simulate = dict(
-         status="TIMEOUT",
+         status="TIMEOUT", outcome="timeout", simulated=True,
          runtime=solver._limits.timeout,
          limit=solver._limits.limit,
       )

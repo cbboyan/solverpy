@@ -4,6 +4,7 @@ This module defines the database for benchmarking.
 
 from .db import DB
 from .providers.jsons import Jsons, JsonsStore
+from .providers.sqlite import Sqlite
 from .providers.solved import Solved
 from .providers.status import Status
 from .providers.loader import Loader, SlashLoader
@@ -35,6 +36,6 @@ def default(delfix: (int | str | None) = None) -> DB:
 
 
 __all__ = [
-   "DB", "Jsons", "JsonsStore", "Solved", "Status", "Loader", "SlashLoader",
+   "DB", "Sqlite", "Jsons", "JsonsStore", "Solved", "Status", "Loader", "SlashLoader",
    "default"
 ]

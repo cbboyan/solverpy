@@ -74,6 +74,9 @@ class Provider(SolverPyObj):
       """Save/flush the data."""
       pass
 
+   def close(self) -> None:
+      """Release resources without committing pending work."""
+
    def check(self, task: "SolverTask") -> None:
       if (self.bid != task.bid) or (self.sid != task.sid):
          raise Exception("Error: Operation on invalid bid/sid in a provider.")

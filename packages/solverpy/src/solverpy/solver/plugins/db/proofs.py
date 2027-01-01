@@ -151,6 +151,16 @@ class Proofs(Decorator):
          problem,
       )
 
+   def available(self, instance: tuple[str, str], strategy: str) -> bool:
+      """Check whether a solved cache hit includes the requested artifacts."""
+      if not self._enabled:
+         return True
+      if self._proof:
+         proof = self.proof_path(instance, strategy) + (".gz" if self._compress else "")
+         if not os.path.isfile(proof):
+            return False
+      return not self._premises or os.path.isfile(self.premises_path(instance, strategy))
+
    def update(
       self,
       instance,

@@ -65,40 +65,43 @@ class SolverPy(PluginSolver):
          return False
       return str(self) == str(other)
 
+   def outcome(self, status: str) -> str:
+      """Classify a solver status independently of its measured runtime."""
+      if status in self.success:
+         return "solved"
+      return "timeout" if status in self.timeouts else "failed"
+
+   def update(self, instance: Any, strategy: Any, output: str, result: "Result") -> None:
+      super().update(instance, strategy, output, result)
+      if "status" in result:
+         result.setdefault("outcome", self.outcome(result["status"]))
+
    def simulate(self, result: "Result") -> "Result | None":
       "Simulate run from the past result."
-      if result["status"] in self.timeouts:
-         #if result["status"] not in self.success: # we might want this?
-         oldlimits = Limits(result["limit"], {})
-         # the cached result is timeout
-         if oldlimits < self._limits:
-            #if result["runtime"] < self.timeout:
-            # recompute since we have more time or/and space
+      status = result["status"]
+      outcome = result.get("outcome")
+      if outcome is None:
+         if status not in self.statuses:
             return None
-      elif result["status"] in self.success:
-         # the cached result is solved
-         if (self._limits.timeout is not None) and \
-               (result["runtime"] > self._limits.timeout):
-            #if result["runtime"] > self.timeout:
-            # simulated timeout
-            return dict(
-               result,
-               status="TIMEOUT",
-               runtime=self._limits.timeout,
-            )
-      elif result["status"] in self.statuses:
-         # the cached result is unknow/GaveUp
-         oldlimits = Limits(result["limit"], {})
-         if oldlimits > self._limits:
-            # recompute if we have less resources (maybe timeout?)
-            # TODO: is this correct?
-            return None
-      else:
-         # recompute unknown results (GaveUp, unknown)
-         # TODO: do we want to always recompute?
+         outcome = self.outcome(status)
+         result = dict(result, outcome=outcome)
+
+      if outcome not in ("solved", "timeout", "failed"):
          return None
-      # the result is applicable without changes
-      return result
+      timeout = self._limits.timeout
+      if outcome == "solved":
+         if timeout is None or result["runtime"] <= timeout:
+            return result
+      else:
+         old = Limits(result["limit"], {})
+         if (outcome == "timeout" or status.lower() == "unknown") and old < self._limits:
+            return None
+         if outcome == "failed":
+            return None if old > self._limits else result
+         if timeout is None or old.timeout is None or old.timeout <= timeout:
+            return result
+      return dict(status="TIMEOUT", outcome="timeout", runtime=timeout,
+                  limit=self._limits.limit, simulated=True)
 
    @property
    def limits(self) -> Limits:

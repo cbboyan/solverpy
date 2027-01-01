@@ -2,6 +2,7 @@ from typing import Any, TYPE_CHECKING
 import logging
 
 from ...solver.object import SolverPyObj
+from ...solver.plugins.db.proofs import Proofs
 from ...benchmark.path import bids
 
 if TYPE_CHECKING:
@@ -27,6 +28,12 @@ class DB(SolverPyObj):
       )
 
    def connect(self, bid: str, sid: str, limit: str) -> None:
+      current = self.loaded.get((bid, sid))
+      if current and current[0].limit != limit:
+         for provider in current:
+            provider.commit()
+            provider.close()
+         del self.loaded[(bid, sid)]
       if (bid, sid) not in self.loaded:
          logger.debug(f"connecting providers for {sid} @ {bid}")
          insts = [maker(bid, sid, limit) for maker in self._providers]
@@ -42,6 +49,13 @@ class DB(SolverPyObj):
          for provider in self.loaded[key]:
             provider.commit()
 
+   def close(self) -> None:
+      """Release one evaluation's providers after commit or abort."""
+      for providers in self.loaded.values():
+         for provider in providers:
+            provider.close()
+      self.loaded.clear()
+
    def querytask(
       self,
       task: "SolverTask",
@@ -51,6 +65,10 @@ class DB(SolverPyObj):
          provider.check(task)
          result = provider.query(task)
          if result:
+            if task.solver.solved(result) and any(
+                  isinstance(plugin, Proofs) and not plugin.available(task.instance, task.sid)
+                  for plugin in task.solver.decorators):
+               return None
             return result
       return None
 

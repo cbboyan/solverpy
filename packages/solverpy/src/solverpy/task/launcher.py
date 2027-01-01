@@ -1,5 +1,6 @@
 from typing import Any, TYPE_CHECKING, Sequence
 import logging
+import os
 import multiprocessing as mp
 
 from .task import runtask, runtask_single
@@ -36,6 +37,15 @@ def run(
       raise 
 
 
+def _roots(roots: dict[str, str | None]) -> None:
+   """A long-lived forkserver may predate a change of database or benchmark."""
+   for key, value in roots.items():
+      if value is None:
+         os.environ.pop(key, None)
+      else:
+         os.environ[key] = value
+
+
 def launch(
    tasks: Sequence["Task"],
    talker: Talker = Talker(),
@@ -47,7 +57,8 @@ def launch(
    del others  # unused argument
    ret = {}
    logger.debug(f"launching pool with {cores} workers for {len(tasks)} tasks")
-   with mp.get_context(pool_context).Pool(cores) as pool:
+   roots = {k: os.getenv(k) for k in ("SOLVERPY_DB", "SOLVERPY_BENCHMARKS")}
+   with mp.get_context(pool_context).Pool(cores, initializer=_roots, initargs=(roots,)) as pool:
       tids = {}
       for (n,task) in enumerate(tasks):
          task.tid = n
