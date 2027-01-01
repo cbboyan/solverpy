@@ -10,7 +10,8 @@ need more control.
 https://cbboyan.github.io/solverpy/**
 
 On `main`, [Grackle](packages/solverpy-grackle/README.md) shares evaluation
-results with RamParILS. See the [SQLite example](docs/tutorials/python-evaluation.md)
+results with RamParILS. Set [`db: [sqlite]`](docs/commands.md#database-providers)
+for SQLite-only YAML runs. See the [SQLite example](docs/tutorials/python-evaluation.md)
 for standalone use.
 
 ## Packages

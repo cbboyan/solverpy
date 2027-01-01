@@ -26,8 +26,9 @@ the resolved target in the confirmation prompt.
 
 ### dbcache
 
-Grackle now calls `DB.close()` per strategy. Apply that lifecycle to the
-learning loop and test that provider counts stay bounded across iterations.
+Grackle and explicitly selected YAML providers now close per job. Apply
+that lifecycle to the default learning-loop database and test that provider
+counts stay bounded across iterations.
 
 `DB.loaded` retains every provider for every `(bid, sid)` pair for the lifetime
 of the learning loop. Cached providers such as `Jsons` retain complete result

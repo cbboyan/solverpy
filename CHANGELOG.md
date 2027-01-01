@@ -2,7 +2,8 @@
 
 ## Unreleased changes (2027-01-01)
 
-* feat(db): support SQLite-only YAML runs and preserve solver statistics [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* docs: explain YAML provider selection and SQLite cache reuse [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(db): support SQLite-only YAML runs and preserve solver statistics [[details](https://github.com/cbboyan/solverpy/commit/ed80906) | [browse](https://github.com/cbboyan/solverpy/tree/ed80906)]
 * fix(cli): preserve Grackle configurations during solverpy clean [[details](https://github.com/cbboyan/solverpy/commit/2522a9c) | [browse](https://github.com/cbboyan/solverpy/tree/2522a9c)]
 * docs: explain shared SQLite evaluation and Grackle restarts [[details](https://github.com/cbboyan/solverpy/commit/05653f4) | [browse](https://github.com/cbboyan/solverpy/tree/05653f4)]
 * feat(grackle): share evaluation and specialization caches through SolverPy [[details](https://github.com/cbboyan/solverpy/commit/1571204) | [browse](https://github.com/cbboyan/solverpy/tree/1571204)]

@@ -78,6 +78,11 @@ for limit in ["T10", "T60", "T300"]:
 
 ## Shared SQLite cache
 
+For ordinary SIDs, [YAML provider selection](../commands.md#database-providers)
+also works from Python. Pass `ProviderConfig(["sqlite"])` from
+`solverpy.benchmark.db.config` as the `db` argument to `evaluation.run`.
+Each job opens its own providers and closes them on completion.
+
 Grackle enables both caches automatically. For a standalone SolverPy job,
 use the following function with an initialized solver, a benchmark ID, a
 strategy file in `strats/<sid>` and the matching active parameter dictionary.
@@ -110,13 +115,20 @@ leaves environment checks to the caller.
 
 Use string keys and values, fill active defaults and omit inactive parameters.
 The portable ID is the 16-digit FNV-1a 64 hash of the sorted compact UTF-8
-JSON object. Without `config`, the SID must end in the hash of a strategy
-already registered in SQLite.
+JSON object. Without `config`, the low-level provider looks up a registered
+16-digit hash suffix first. Otherwise it loads the SID file and hashes its
+expanded contents in a SolverPy-specific configuration. The `sids` table
+records aliases. Two SIDs with the same options share measurements.
 
 JSON is checked first. SQLite hits require an explicit outcome and matching
 timeout. Evaluation fills missing entries in both caches. SQLite stores
 status, outcome, runtime, cutoff, quality and optional runhash. Without a
 quality plugin, the SQLite provider uses 0 for solves and 10,000,000 otherwise.
-JSON can also hold solver statistics. Pass `required=("resources",)` to
+Additional result fields are JSON in `stats.stats_json`, keyed by
+`(strategy_hash, instance_id)`. The provider loads them with a left join.
+SolverPy installs triggers that remove stale statistics on update, replacement
+or deletion by either program. SolverPy writes fresh statistics in the same
+transaction as the measurement. RamParILS measurements can lack statistics.
+Pass `required=("resources",)` to
 both makers if your analysis needs that field. Request proof files through
 the proofs plugin so a cached solve with missing artifacts gets rerun.

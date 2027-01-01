@@ -21,6 +21,7 @@ directly onto [`Setup`][solverpy.setups.setup.Setup]/[`Evalset`][solverpy.setups
 |---|---|
 | `evaluate: <solver>` | Run a plain evaluation with this solver (`eprover`, `cvc5`, `vampire`, `prover9`, `bitwuzla`, `z3`, `llm2smt`, `opensmt`, `primo`, `spasssatt`, `yices`). |
 | `loop: <type>` | Run an ML training loop instead of a plain evaluation (`enigma` or `cvc5ml`, from `solverpy-learn`); requires a `strategy:` key naming the base sid. |
+| `db:` | Ordered [database providers](#database-providers). Defaults to `[json, solved, status]`. |
 | `common:` | Settings shared by `evals` and `devels` (e.g. `limit`, `cores`, `binary`). |
 | `evals:` | The evaluation (or training) benchmark set: `benchmarks:` (list of `bid`s) and `strategies:` (list of `sid`s), plus optional `dataname:`. |
 | `devels:` | A second, development benchmark set — used by ML loops to evaluate the model being trained. |
@@ -47,6 +48,47 @@ with `no-` to turn it off (e.g. `no-flatten`).
 | `premises` | Store premise selections in the database. | no |
 | `headless` | Suppress progress bars and interactive UI (for non-terminal use). | no |
 
+### Database providers
+
+Set `db` at the top level, alongside `evaluate` or `loop`. For SQLite-only
+evaluation add this line to an existing YAML file.
+
+```yaml
+db: [sqlite]
+```
+
+This keeps normal logs and any explicitly requested artifacts. It creates
+no JSON result files or solved/status summaries. If a later step reads
+solved lists (for example `solvedby`), include `solved` too.
+
+For both caches and both summaries use `db: [json, sqlite, solved, status]`.
+The first usable cache hit wins. Evaluation fills missing entries in the
+other cache. To choose a file explicitly, use a relative filename under
+`solverpy_db/sqlite/`.
+
+```yaml
+db:
+  - json
+  - sqlite:
+      filename: evaluation.db
+  - solved
+  - status
+```
+
+The default SQLite filename is `solverpy-<fingerprint>.db`. The fingerprint
+covers the solver description, command, full limit and binary digest when
+available. Different limits get separate files. An explicit filename must
+match the stored environment. Inspect it with
+`SELECT fingerprint, description FROM environment;`. Use a new database
+root when changing problem contents or external models in place.
+
+Ordinary strategies use the expanded contents of their SID files. Changing
+those contents changes the cache key. When both caches are enabled, JSON
+hits must match the environment and strategy. Older untagged JSON entries
+will be recomputed if there is no corresponding SQLite hit.
+[Grackle and RamParILS](tutorials/python-evaluation.md#shared-sqlite-cache)
+use active parameter assignments for shared identity.
+
 ### ▹ The database
 
 Every run writes into `solverpy_db/` (path overridable via `SOLVERPY_DB`):
@@ -54,6 +96,8 @@ Every run writes into `solverpy_db/` (path overridable via `SOLVERPY_DB`):
 | directory | content |
 |---|---|
 | `strats/` | Strategy files (input, not written by `run`). |
+| `sqlite/` | SQLite databases with measurements and solver statistics (`sqlite` provider). |
+| `confs/` | Grackle parameter assignments, one file per SID. |
 | `results/` | Gzip JSON `{problem: result}` dict, per `sid`/`bid`. |
 | `solved/` | List of solved problem names, one per line. |
 | `status/` | `problem<TAB>status<TAB>runtime` lines, one per line. |

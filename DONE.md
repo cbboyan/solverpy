@@ -1,5 +1,13 @@
 # DONE
 
+## YAML database providers
+
+- Added ordered provider selection, including SQLite-only evaluation for
+  ordinary SIDs. The default remains JSON, solved and status.
+- Added SID aliases, environment validation and a separate statistics table.
+  SQLite triggers invalidate old statistics on updates, replacements and deletes.
+  Regression tests cover legacy databases, mixed caches and rollback.
+
 ## Shared evaluation cache and result semantics
 
 - Added the optional RamParILS-compatible SQLite provider and per-strategy

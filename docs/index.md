@@ -19,7 +19,8 @@ solver binaries, `solverpy-learn`).
 ## On main (unreleased)
 
 [Evaluation](tutorials/python-evaluation.md#shared-sqlite-cache) can reuse
-RamParILS measurements. Grackle uses both JSON and SQLite. Solver results
+RamParILS measurements. Use [`db: [sqlite]`](commands.md#database-providers)
+to cache results and statistics in SQLite alone. Grackle uses both JSON and SQLite. Solver results
 carry an explicit outcome so a fast failure counts as unsolved under PAR-k.
 
 ## 🎁 What SolverPy gives you

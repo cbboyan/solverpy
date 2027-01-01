@@ -57,10 +57,10 @@ then launch the evaluation:
 $ solverpy run eval-eprover.yaml
 ```
 
-Results land under `solverpy_db/results`, `solverpy_db/solved`, and
-`solverpy_db/status` — see [Commands](commands.md) for the full database
-layout. Re-running the same command reuses the cached results instead of
-re-solving everything.
+By default, results land under `solverpy_db/results`, `solverpy_db/solved`,
+and `solverpy_db/status`. Add `db: [sqlite]` at the top level of the YAML
+file for SQLite-only caching. Re-running the same command reuses cached
+measurements. See [database providers](commands.md#database-providers).
 
 ## ◆ Try it on real problems
 
