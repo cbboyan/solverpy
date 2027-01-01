@@ -62,6 +62,10 @@ def main(args):
    with open(args.file) as f:
       yaml_data = yaml.safe_load(f)
 
+   if "db" in yaml_data:
+      from solverpy.benchmark.db.config import ProviderConfig
+      yaml_data["db"] = ProviderConfig(yaml_data["db"], yaml_data.get("delfix"))
+
    loop_type = yaml_data.pop("loop", None)
    if loop_type:
       if loop_type not in LOOP_TYPES:

@@ -5,8 +5,9 @@ import os
 import sqlite3
 from typing import Any, TYPE_CHECKING
 
+from ..environment import register
 from ..provider import Provider
-from ...path import bids
+from ...path import bids, sids
 
 if TYPE_CHECKING:
    from ....task.solvertask import SolverTask
@@ -23,7 +24,33 @@ CREATE TABLE IF NOT EXISTS results(
    outcome TEXT CHECK(outcome IN ('solved', 'failed', 'timeout')),
    PRIMARY KEY(strategy_hash, instance_id)
 );
+CREATE TABLE IF NOT EXISTS sids(
+   sid TEXT PRIMARY KEY, strategy_hash INTEGER NOT NULL REFERENCES strategies(hash)
+);
+CREATE TABLE IF NOT EXISTS stats(
+   strategy_hash INTEGER NOT NULL, instance_id INTEGER NOT NULL,
+   stats_json TEXT NOT NULL,
+   PRIMARY KEY(strategy_hash, instance_id),
+   FOREIGN KEY(strategy_hash, instance_id)
+      REFERENCES results(strategy_hash, instance_id) ON DELETE CASCADE
+) WITHOUT ROWID;
 """
+
+# RamParILS uses INSERT OR REPLACE, which can skip DELETE triggers.
+for event, ref in (("INSERT", "NEW"), ("UPDATE", "OLD"), ("DELETE", "OLD")):
+   SCHEMA += f"""
+CREATE TRIGGER IF NOT EXISTS invalidate_stats_{event}
+AFTER {event} ON results BEGIN
+   DELETE FROM stats WHERE strategy_hash={ref}.strategy_hash AND instance_id={ref}.instance_id;
+END;
+"""
+
+COLUMNS = {"status", "runtime", "quality", "runhash", "outcome", "limit"}
+
+
+def strategy(sid: str) -> dict[str, str]:
+   """Identify an ordinary SID by its expanded command-line options."""
+   return {"$solverpy": sids.resolve(sid, sids.load(sid))}
 
 
 def config_hash(active: dict[str, str]) -> str:
@@ -49,21 +76,24 @@ class Sqlite(Provider):
    """Share an active configuration with RamParILS, independent of SID prefix.
 
    Supply the active assignment for writes. Without it, resolve a registered
-   strategy by its 16-digit suffix. Only explicit outcomes are reusable.
+   strategy by its 16-digit suffix or hash the expanded SID file.
+   Only explicit outcomes are reusable.
    Without a quality plugin use the E/SMT example wrappers' costs, zero
    for success and ten million for failure.
    """
 
    def __init__(self, bid: str, sid: str, limit: str, *,
                 filename: str = "ramparils.db", config: dict[str, str] | None = None,
-                required: tuple[str, ...] = ()):
+                required: tuple[str, ...] = (), environment: str | None = None):
       super().__init__(bid, sid, limit, caching=True)
       self.filename = os.path.join(bids.dbpath("sqlite"), filename)
       self.required = required
-      self.config = config
+      self.environment = environment
       key = config_hash(config) if config is not None else sid[-16:]
       if len(key) != 16 or any(c not in "0123456789abcdef" for c in key):
-         raise ValueError(f"{sid} needs an active configuration or a RamParILS hash")
+         config = strategy(sid)
+         key = config_hash(config)
+      self.config = config
       self.key = signed(int(key, 16))
       self._conn: sqlite3.Connection | None = None
       self._hits: set[str] = set()
@@ -82,15 +112,24 @@ class Sqlite(Provider):
          for name, kind in (("runhash", "INTEGER"), ("outcome", "TEXT")):
             if name not in fields:
                conn.execute(f"ALTER TABLE results ADD COLUMN {name} {kind}")
-         row = conn.execute("SELECT config FROM strategies WHERE hash=?", (self.key,)).fetchone()
-         if row is None:
-            if self.config is None:
-               raise ValueError(f"No stored configuration for {self.sid}")
-            conn.execute("INSERT INTO strategies VALUES (?,?)",
+         if self.environment is not None:
+            register(conn, self.environment, self.filename)
+         lookup = "SELECT config FROM strategies WHERE hash=?"
+         if self.config is None and not conn.execute(lookup, (self.key,)).fetchone():
+            self.config = strategy(self.sid)
+            self.key = signed(int(config_hash(self.config), 16))
+         if self.config is not None:
+            conn.execute("INSERT OR IGNORE INTO strategies(hash, config) VALUES (?,?)",
                          (self.key, json.dumps(self.config, sort_keys=True)))
-            conn.commit()
-         elif self.config is not None and json.loads(row[0]) != self.config:
-            raise ValueError(f"Configuration mismatch for {self.sid}")
+            row = conn.execute(lookup, (self.key,)).fetchone()
+            if json.loads(row[0]) != self.config:
+               raise ValueError(f"Configuration mismatch for {self.sid}")
+         conn.execute("""
+            INSERT INTO sids(sid, strategy_hash) VALUES (?, ?)
+            ON CONFLICT(sid) DO UPDATE SET strategy_hash=excluded.strategy_hash
+            WHERE sids.strategy_hash != excluded.strategy_hash
+         """, (self.sid, self.key))
+         conn.commit()
       except Exception:
          conn.close()
          raise
@@ -99,18 +138,21 @@ class Sqlite(Provider):
 
    def query(self, task: "SolverTask") -> dict[str, Any] | None:
       row = self.connect().execute("""
-         SELECT s.status, r.runtime, r.quality, r.runhash, r.outcome, r.cutoff
+         SELECT s.status, r.runtime, r.quality, r.runhash, r.outcome, r.cutoff, t.stats_json
          FROM results r JOIN instances i ON i.id=r.instance_id
          JOIN statuses s ON s.id=r.status_id
+         LEFT JOIN stats t ON t.strategy_hash=r.strategy_hash AND t.instance_id=r.instance_id
          WHERE r.strategy_hash=? AND i.path=?
       """, (self.key, instance(self.bid, task.problem))).fetchone()
       if not row:
          return None
-      status, runtime, quality, runhash, outcome, cutoff = row
-      if not outcome or cutoff != task.solver.limits.timeout:
+      status, runtime, quality, runhash, outcome, cutoff, stats = row
+      if not outcome or cutoff != (task.solver.limits.timeout or 0):
          return None
       result = dict(status=status, runtime=runtime, quality=quality,
                     outcome=outcome, limit=self.limit)
+      if stats:
+         result.update(json.loads(stats))
       if runhash is not None:
          result["runhash"] = runhash % 2**64
       if not task.solver.valid(result) or not all(k in result for k in self.required):
@@ -127,8 +169,8 @@ class Sqlite(Provider):
       self._write(task, result, fresh=True)
 
    def _write(self, task: "SolverTask", result: dict[str, Any], fresh: bool) -> None:
-      cutoff = task.solver.limits.timeout
-      if (not cutoff or not task.solver.valid(result) or result.get("simulated")
+      cutoff = task.solver.limits.timeout or 0
+      if ((not cutoff and self.environment is None) or not task.solver.valid(result) or result.get("simulated")
             or result.get("limit") != self.limit):
          return
       status = result["status"]
@@ -139,7 +181,7 @@ class Sqlite(Provider):
       conn = self.connect()
       conn.execute("INSERT OR IGNORE INTO instances(path) VALUES (?)", (problem,))
       conn.execute("INSERT OR IGNORE INTO statuses(status) VALUES (?)", (status,))
-      conn.execute("""
+      cursor = conn.execute("""
          INSERT INTO results(strategy_hash,instance_id,runtime,quality,status_id,cutoff,runhash,outcome)
          VALUES (?,(SELECT id FROM instances WHERE path=?),?,?,
                  (SELECT id FROM statuses WHERE status=?),?,?,?)
@@ -153,6 +195,16 @@ class Sqlite(Provider):
                results.status_id IN (SELECT id FROM statuses WHERE lower(status)='unknown'))
       """, (self.key, problem, result["runtime"], quality, status, cutoff,
             signed(runhash) if runhash is not None else None, outcome, fresh))
+
+      if not cursor.rowcount:
+         return
+      extra = {k: v for k, v in result.items() if k not in COLUMNS}
+      if extra:
+         payload = json.dumps(extra, separators=(",", ":"))
+         conn.execute("""
+            INSERT INTO stats(strategy_hash,instance_id,stats_json)
+            VALUES (?,(SELECT id FROM instances WHERE path=?),?)
+         """, (self.key, problem, payload))
 
    def commit(self) -> None:
       if self._conn is not None:

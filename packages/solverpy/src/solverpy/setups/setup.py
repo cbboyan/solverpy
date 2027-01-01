@@ -7,6 +7,7 @@ from typing import Any, TypedDict, TYPE_CHECKING
 
 if TYPE_CHECKING:
    from ..benchmark.db import DB
+   from ..benchmark.db.config import ProviderConfig
    from ..solver.plugins.plugin import Plugin
    from ..report.talker.talker import Talker
    from .evalset import Evalset
@@ -122,7 +123,7 @@ class Setup(TypedDict, total=False):
    force: bool
    shuffle: bool
 
-   db: "DB"
+   db: "DB | ProviderConfig"
    builder: Any  # set by solverpy_learn
    talker: "Talker"
    reloader: bool

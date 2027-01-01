@@ -9,6 +9,7 @@ from ..task.solvertask import SolverTask
 from ..report.talker.talker import Talker
 from ..task import launcher
 from .reports import markdown
+from .db.config import ProviderConfig
 from .db.providers.solved import Solved
 from ..setups.setup import Setup
 
@@ -46,7 +47,7 @@ def init(setup: Setup | None = None):
 def run(
    job: "SolverJob",
    talker: Talker,
-   db: "DB | None" = None,
+   db: "DB | ProviderConfig | None" = None,
    cores: int = 4,
    shuffle: bool = True,
    force: bool = False,
@@ -59,7 +60,10 @@ def run(
    others = dict(others, force=force, it=it, solvedby=solvedby)
    talker.eval_next(job)
    (solver, bid, sid) = job
-   #logger.debug(f"evaluating {jobname(solver, bid, sid)}")
+   scoped = None
+   if isinstance(db, ProviderConfig):
+      scoped = db.open(solver, sid)
+      db = scoped
 
    todo: list["SolverTask"] = []
    skipped: dict[str, "Result"] = {}
@@ -175,14 +179,17 @@ def run(
       results.update(done)
       results.update(skipped)
 
-   # main evaluation of `solver` on `bid` and `sid`
-   ps = restrict_problems(bids.problems(bid))
-   tasks = schedule_tasks(ps)
-   check_cache(tasks)
-   results0 = launch_evaluation()
-   if results0:
-      update_results(results0)
-   return results
+   try:
+      ps = restrict_problems(bids.problems(bid))
+      tasks = schedule_tasks(ps)
+      check_cache(tasks)
+      results0 = launch_evaluation()
+      if results0:
+         update_results(results0)
+      return results
+   finally:
+      if scoped is not None:
+         scoped.close()
 
 
 def launch(

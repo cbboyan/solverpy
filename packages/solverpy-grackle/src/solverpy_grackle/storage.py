@@ -1,24 +1,14 @@
 """Shared cache paths for evaluation and specialization."""
 
 from contextlib import closing
-from functools import lru_cache
-import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import sqlite3
 
+from solverpy.benchmark.db.environment import binary_digest, fingerprint, register
 from solverpy.benchmark.path import bids
-
-
-@lru_cache
-def binary_digest(binary: str, mtime: int, size: int) -> str:
-   with open(binary, "rb") as stream:
-      digest = hashlib.sha256()
-      for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-         digest.update(chunk)
-      return digest.hexdigest()
 
 
 def description(runner) -> str:
@@ -36,10 +26,6 @@ def description(runner) -> str:
    return json.dumps(settings, sort_keys=True)
 
 
-def fingerprint(data: str) -> str:
-   return hashlib.sha256(data.encode()).hexdigest()[:20]
-
-
 def environment(runner) -> str:
    return fingerprint(description(runner))
 
@@ -54,17 +40,7 @@ def cache_prepare(runner, iteration: str | None = None) -> tuple[str, str]:
    directory.mkdir(parents=True, exist_ok=True)
    path = (directory / f"ramparils-{key}.db").resolve()
    with closing(sqlite3.connect(path, timeout=30)) as conn, conn:
-      conn.execute("""
-         CREATE TABLE IF NOT EXISTS environment(
-            id INTEGER PRIMARY KEY CHECK(id=1),
-            fingerprint TEXT NOT NULL,
-            description TEXT NOT NULL
-         )
-      """)
-      conn.execute("INSERT OR IGNORE INTO environment VALUES (1, ?, ?)", (key, data))
-      row = conn.execute("SELECT fingerprint, description FROM environment WHERE id=1").fetchone()
-      if row != (key, data):
-         raise ValueError(f"Environment mismatch in {path}")
+      register(conn, data, str(path))
    return str(path), key
 
 
