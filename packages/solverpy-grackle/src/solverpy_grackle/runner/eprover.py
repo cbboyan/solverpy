@@ -88,7 +88,6 @@ class EproverRunner(SolverPyRunner):
    def __init__(self, config: RunnerConfig = RunnerConfig()):
       SolverPyRunner.__init__(self, config)
       self.default("penalty", 1000000)
-      self.config["prefix"] = "eprover-"  # type: ignore[typeddict-item]
       binary = self.config.get("ebinary") or E_BINARY
       static = self.config.get("eargs") or E_STATIC
       assert "timeout" in self.config

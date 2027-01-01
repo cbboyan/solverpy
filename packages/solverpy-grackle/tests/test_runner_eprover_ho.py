@@ -170,7 +170,7 @@ def test_complete_drops_inactive():
 # --- runner -----------------------------------------------------------------------------
 
 def test_runner_defaults(runner):
-   assert runner.config["prefix"] == "eprover-ho-"
+   assert runner.config["prefix"] == "ram-"
    assert runner.config["penalty"] == 1000000
    assert isinstance(runner.domain, EproverHoDomain)
    assert runner._solver._binary == "eprover-ho"
@@ -194,11 +194,12 @@ def test_runner_clean_keeps_active_nondefaults(runner):
    assert c["tord_weight"] == "precrank10"
 
 
-def test_runner_name_is_stable(runner, tmp_path):
+def test_runner_name_is_stable(runner, tmp_path, monkeypatch):
+   monkeypatch.setenv("SOLVERPY_DB", str(tmp_path))
    runner.config["dir"] = str(tmp_path)  # type: ignore[typeddict-item]
    a = runner.name(runner.clean(TUNED))
    b = runner.name(runner.clean(dict(TUNED, condense="0", prune_args="false")))
-   assert a == b and a.startswith("eprover-ho-")
+   assert a == b and a.startswith("ram-")
 
 
 def test_runner_run_uses_args(runner):
@@ -260,3 +261,21 @@ def test_domain_forbids_unsound_lambda_multi():
    assert d.forbiddens == ["{ho_order_kind=lambda, unif_mode=multi}"]
    dump = d.dump()
    assert dump.rstrip().splitlines()[-1] == "{ho_order_kind=lambda, unif_mode=multi}"
+
+
+def test_portable_config_hash():
+   from solverpy_grackle.runner.runner import config_hash
+   assert config_hash({"b": "2", "a": "1"}) == "be9380e87280e5d5"
+   assert config_hash({"α": "x=y", "a": 'a"b'}) == "0186570f7971250a"
+
+
+def test_runner_active_defaults_and_prefix(tmp_path, monkeypatch):
+   monkeypatch.setenv("SOLVERPY_DB", str(tmp_path))
+   r = EproverHoRunner({"timeout": 5, "prefix": "custom-", "dir": str(tmp_path)})
+   sid = r.name({})
+   assert sid.startswith("custom-") and len(sid) == 23
+   assert sid == r.name(dict(r.domain.defaults, heur5="fox4"), save=False)
+   assert r.active({})["slots"] == "0"
+   assert "heur5" not in r.active({})
+   assert sid != r.name({"slots": "5"}, save=False)
+   assert r.recall(sid) == {}

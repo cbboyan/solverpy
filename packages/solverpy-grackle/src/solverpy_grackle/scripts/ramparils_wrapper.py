@@ -9,15 +9,11 @@ where `RUNNER_JSON` is the grackle runner configuration (with `cls`, the
 runner's class path) that `RamparilsTrainer` puts into the scenario's `algo`.
 Every evaluation prints exactly one result line
 
-    #%# RamParIls #%# <status>, <runtime>, <quality>[, <runhash>]
+    #%# RamParIls #%# <status>, <runtime>, <quality>, <runhash>, <outcome>
 
-`runtime` is the cutoff for an unsolved run (so the `runtime` objective counts
-it at the cutoff), `quality` is the runner's own (runtime in ms plus 10, or the
-penalty), and `runhash` is present when the solver reported one for a solved
-run.  Any failure -- a bad configuration, an invalid solver result, an
-exception -- prints an `UNKNOWN` line at the full cutoff and the penalty
-instead, never nothing: RamParILS reads a missing line as a crash, and a cheap
-fake result would be cached as if it were real.
+Runtime is measured in seconds. The fourth field is empty without a runhash.
+The tuner applies PAR-k using the outcome. Invalid results are reported as
+UNKNOWN at the cutoff and excluded from the cache.
 """
 
 import sys
@@ -28,8 +24,8 @@ from typing import Any
 
 from solverpy_grackle.tools import load_class
 
-RESULT = "#%%# RamParIls #%%# %s, %.6f, %s%s"
-SUPPORTS = "supports: version runhash"
+RESULT = "#%%# RamParIls #%%# %s, %.6f, %s, %s, %s"
+SUPPORTS = "supports: version runhash outcome"
 FAILURE_QUALITY = 10_000_000
 
 
@@ -85,16 +81,17 @@ def evaluate(conf: dict[str, Any], inst: str, cutoff: float, args: list[str]) ->
       traceback.print_exc(file=sys.stderr)
       result = None
    if result is None or runner is None:
-      return RESULT % ("UNKNOWN", cutoff, penalty, "")
+      return RESULT % ("UNKNOWN", cutoff, penalty, "", "failed")
    status = result["status"]
-   if runner.success(status):
-      runtime = float(result["runtime"])
-      runhash = result.get("runhash")
-      rh = f", {runhash:016x}" if isinstance(runhash, int) else ""
-   else:
-      runtime = cutoff
-      rh = ""
-   return RESULT % (status, runtime, result["quality"], rh)
+   outcome = result.get("outcome")
+   if outcome is None:
+      timeouts = getattr(getattr(runner, "_solver", None), "timeouts",
+                         {"ResourceOut", "Timeout", "TIMEOUT", "timeout"})
+      outcome = "solved" if runner.success(status) else (
+         "timeout" if status in timeouts else "failed")
+   runhash = result.get("runhash")
+   rh = f"{runhash:016x}" if outcome == "solved" and isinstance(runhash, int) else ""
+   return RESULT % (status, float(result["runtime"]), result["quality"], rh, outcome)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -135,15 +135,51 @@ Note that the corresponding prover must be installed separately (not included in
 
 ## Grackle output and restarts
 
-After a successful Grackle run, the final portfolio of strategies will be printed on the standard output.
-All the invented strategies (including the initial strategies) can be found in the directory `confs`.
+Grackle prints the final portfolio. SolverPy runners store evaluations under
+`SOLVERPY_DB`, which defaults to `solverpy_db`. Keep that directory when
+restarting. Grackle checks JSON first, then SQLite, and fills missing cache
+entries during evaluation. Legacy `db-trains-*.json` files are left untouched.
 
-Aditionally, Grackle outputs the database of results as a JSON file `db-trains-final.json` (and `db-tests-final.json` if test problems are used).
-This file contains the results of all evaluated strategies (both initial and invented).
-The results of initial strategies are dumped to a JSON file `db-trains-init.json`.
-When running Grackle again, this can database can be used to speedup the evaluation of initial strategies.
-To achieve that, Grackle searches for a file named `db-trains-cache.json` and loads the results from this file.
-Hence rename `db-trains-init.json` to `db-trains-cache.json` before restarting Grackle.
+| Path | Contents |
+|---|---|
+| `confs/<sid>` | Active parameter/value pairs including defaults |
+| `strats/<sid>` | Translated solver strategy |
+| `results/` | Compressed JSON by benchmark and strategy |
+| `sqlite/` | RamParILS caches grouped by solver build, domain and runner settings |
+| `solved/`, `status/` | Per-strategy summaries |
+
+Each Grackle SQLite file has one `environment` row. Inspect it with
+`SELECT fingerprint, description FROM environment;`. The description is
+the exact JSON used to compute the fingerprint, including runner settings,
+the domain when configured and the solver digest when the binary resolves.
+Grackle adds this row to older matching caches on first use and rejects
+conflicting metadata.
+
+A SID defaults to `ram-` followed by the 16-digit portable configuration
+hash. Set `runner.prefix` to change the name. RamParILS receives an explicit
+list of benchmark-root-relative problems. Its temporary neighbours remain
+in SQLite until promoted. A promoted strategy can reuse these measurements
+on overlapping benchmarks. Set `runner.premises = True` or
+`runner.proofs = True` to collect SZS artifacts during evaluation.
+A cached solve missing a requested file is run again.
+
+### Runtime scoring
+
+Use a RamParILS build with explicit outcome support. For PAR10 add these
+settings to a RamParILS scenario in a Grackle `.fly` file.
+
+```ini
+trainer.run_obj = runtime
+trainer.penalty = 10
+```
+
+The default multiplier is 1. Changing it reuses measured times and outcomes.
+The separate `runner.penalty` controls Grackle's quality score. Keep matching
+runner settings across evaluation and specialization for shared caching.
+Staged training and `trainer.cache = iter` isolate the training database.
+Choose a fresh database root when changing the problem contents or wrapper
+semantics. Legacy strategy hashes remain available for export under their
+original names.
 
 ## Credits
 

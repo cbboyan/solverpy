@@ -18,6 +18,9 @@ class RunnerConfig(TypedDict, total=False):
    dir: str            # confs directory
    prefix: str         # conf filename prefix
 
+   proofs: bool        # retain SZS proof blocks during evaluation
+   premises: bool      # retain premise names during evaluation
+
    # --- solver settings ---
    timeout: int        # solver time limit (seconds)
    penalty: int        # quality penalty for failed runs

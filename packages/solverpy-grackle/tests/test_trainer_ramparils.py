@@ -8,6 +8,7 @@ current interpreter, so they need no solver binary and take a few seconds.
 import json
 import os
 import shlex
+import sqlite3
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +32,11 @@ CONF = {
 }
 
 WRAPPER = f"{shlex.quote(sys.executable)} -m solverpy_grackle.scripts.ramparils_wrapper"
+
+
+@pytest.fixture(autouse=True)
+def database(tmp_path, monkeypatch):
+   monkeypatch.setenv("SOLVERPY_DB", str(tmp_path / "db"))
 
 
 def runner(**extra):
@@ -65,13 +71,13 @@ def test_strategy_values_are_strings():
 def test_algo_quotes_runner_config():
    t = trainer(noaslr=False)
    parts = shlex.split(t.algo())
-   assert parts[0] == "grackle-ramparils"
-   assert json.loads(parts[1])["cls"] == CONF["cls"]
+   assert parts[:-1] == shlex.split(WRAPPER)
+   assert json.loads(parts[-1])["cls"] == CONF["cls"]
 
 
 def test_algo_survives_quotes_in_config():
    t = RamparilsTrainer(runner(eargs="--opt='a b'"), {"timeout": 5, "noaslr": False})
-   assert json.loads(shlex.split(t.algo())[1])["eargs"] == "--opt='a b'"
+   assert json.loads(shlex.split(t.algo())[-1])["eargs"] == "--opt='a b'"
 
 
 def test_algo_noaslr_prefix_default():
@@ -81,27 +87,28 @@ def test_algo_noaslr_prefix_default():
 def test_cache_shared_by_default(tmp_path, monkeypatch):
    monkeypatch.chdir(tmp_path)
    t = trainer()
-   assert t.cache_db("training/iter-001-x") == str(tmp_path / "training" / "ramparils.db")
+   assert Path(t.cache_db("training/iter-001-x")).parent == tmp_path / "db" / "sqlite"
 
 
 def test_cache_iter(tmp_path, monkeypatch):
    monkeypatch.chdir(tmp_path)
    t = trainer(cache="iter")
-   assert t.cache_db("training/iter-001-x") == str(tmp_path / "training" / "iter-001-x" / "ramparils.db")
+   assert Path(t.cache_db("training/iter-001-x")).parent == tmp_path / "db" / "sqlite" / "iter-001-x"
 
 
 def test_cache_staged_is_never_shared(tmp_path, monkeypatch):
    monkeypatch.chdir(tmp_path)
    t = trainer()
    t.runner.config["fixed"] = {"mode": "b"}  # type: ignore[typeddict-unknown-key]
-   assert t.cache_db("training/iter-001-x").endswith("iter-001-x/ramparils.db")
+   assert Path(t.cache_db("training/iter-001-x")).parent.name == "iter-001-x"
 
 
 def test_scenario_keys_pass_through(tmp_path, monkeypatch):
    monkeypatch.chdir(tmp_path)
-   t = trainer(approach="basic", futell=True, futell_checkpoint=1.0, cores=3, unrelated=7)
+   t = trainer(approach="basic", penalty=10, futell=True, futell_checkpoint=1.0, cores=3, unrelated=7)
    s = t.scenario(SimpleNamespace(cores=64), "cwd", ["a", "b"])
    assert s["approach"] == "basic"
+   assert s["penalty"] == 10
    assert s["futell"] is True
    assert s["futell_checkpoint"] == 1.0
    assert s["cores"] == 3
@@ -129,7 +136,7 @@ def test_wrapper_version_ends_with_supports(capsys):
    assert wrapper.main([json.dumps(CONF), "--version"]) == 0
    out = capsys.readouterr().out.strip().splitlines()
    assert "fakesolver 1.0" in out
-   assert out[-1] == "supports: version runhash"
+   assert out[-1] == "supports: version runhash outcome"
 
 
 def test_wrapper_bare_version(capsys):
@@ -139,17 +146,17 @@ def test_wrapper_bare_version(capsys):
 
 def test_wrapper_solved_line_has_runtime_and_runhash():
    line = wrapper.evaluate(CONF, "p1", 2.0, ["-x", "5", "-y", "3"])
-   assert line == "#%# RamParIls #%# Theorem, 0.200000, 210, " + f"{0xABC + 5:016x}"
+   assert line == "#%# RamParIls #%# Theorem, 0.200000, 210, " + f"{0xABC + 5:016x}, solved"
 
 
 def test_wrapper_unsolved_reports_cutoff():
    line = wrapper.evaluate(CONF, "hard1", 1.0, ["-x", "0", "-y", "0"])
-   assert line == "#%# RamParIls #%# ResourceOut, 1.000000, 1000000"
+   assert line == "#%# RamParIls #%# ResourceOut, 1.000000, 1000000, , timeout"
 
 
 def test_wrapper_crash_reports_unknown():
    line = wrapper.evaluate(CONF, "crash", 2.0, ["-x", "5"])
-   assert line == "#%# RamParIls #%# UNKNOWN, 2.000000, 1000000"
+   assert line == "#%# RamParIls #%# UNKNOWN, 2.000000, 1000000, , failed"
 
 
 def test_wrapper_invalid_result_reports_unknown():
@@ -194,7 +201,13 @@ def test_improve_end_to_end(tmp_path, monkeypatch, subprocess_path):
    cwd = tmp_path / "training" / "iter-001-fake-start"
    for name in ["params.txt", "scenario.json", "result.json", "debug.log"]:
       assert (cwd / name).exists(), name
-   assert (tmp_path / "training" / "ramparils.db").exists()
+   from solverpy.benchmark.db.providers.sqlite import config_hash
+   with sqlite3.connect(t.cache_db(str(cwd))) as conn:
+      rows = conn.execute("SELECT hash, config FROM strategies").fetchall()
+      assert rows
+      for key, config in rows:
+         assert config_hash(json.loads(config)) == f"{key % 2**64:016x}"
+      assert conn.execute("SELECT count(*) FROM results WHERE outcome IS NULL").fetchone()[0] == 0
    assert "fakesolver 1.0" in (cwd / "debug.log").read_text()
 
 

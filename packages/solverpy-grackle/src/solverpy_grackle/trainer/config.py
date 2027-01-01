@@ -21,6 +21,7 @@ class TrainerConfig(TypedDict, total=False):
    noaslr: bool          # run the wrapper under setarch -R (default True)
    cache: str            # "shared" (default) or "iter"
    cores: int            # RamParILS workers (default: grackle's cores)
+   penalty: float        # PAR-k multiplier for runtime scoring
    run_obj: str          # "runtime" (default) or "quality"
    approach: str         # "focused" (RamParILS default), "basic", "random"
    futell: bool          # checkpoint early rejection

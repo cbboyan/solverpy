@@ -1,10 +1,13 @@
 import os
 import re
 import sys
-import hashlib
+from pathlib import Path
 import subprocess
 import multiprocessing
 from typing import Any, TYPE_CHECKING
+
+from solverpy.benchmark.db.providers.sqlite import config_hash
+from solverpy.benchmark.path import bids
 
 from .. import log
 from ..tools import load_class
@@ -84,28 +87,53 @@ class Runner(object):
 class GrackleRunner(Runner):
    def __init__(self, config: RunnerConfig = RunnerConfig()):
       Runner.__init__(self, config)
-      self.default("dir", "confs")
-      self.default("prefix", "conf-")
+      self.default("dir", bids.dbpath("confs"))
+      self.default("prefix", "ram-")
       assert "direct" in self.config
       assert "dir" in self.config
-      if not self.config["direct"]:
-         os.system("mkdir -p %s" % self.config["dir"])
+      prefix = self.config["prefix"]
+      if any(c in "/\\@" or c.isspace() for c in prefix):
+         raise ValueError("Invalid strategy prefix")
       domcfg = {x: str(y) for (x,y) in config.items() if x.startswith("domain")}
       self.load_domain(domcfg)
+
+   def active(self, params: Params) -> Params:
+      """Fill defaults, then drop inactive parameters and their descendants."""
+      active = {k: str(v) for k, v in self._domain.defaults.items()} if self._domain else {}
+      active.update({k: str(v) for k, v in params.items()})
+      while True:
+         inactive = [
+            key for key, conditions in self._conds.items()
+            if key in active and any(active.get(parent) not in allowed
+                                     for parent, allowed in conditions.items())
+         ]
+         if not inactive:
+            return active
+         for key in inactive:
+            del active[key]
 
    def name(self, params: Params, save: bool = True) -> str:
       assert "prefix" in self.config
       assert "dir" in self.config
-      args = self.repr(params).replace("="," ")
-      conf = "%s%s" % (self.config["prefix"], hashlib.sha224(args.encode()).hexdigest())
+      active = self.active(params)
+      conf = self.config["prefix"] + config_hash(active)
       if save:
-         open(os.path.join(self.config["dir"],conf),"w").write(args)
+         directory = Path(self.config["dir"])
+         directory.mkdir(parents=True, exist_ok=True)
+         args = " ".join(f"{k} {v}" for k, v in sorted(active.items()))
+         (directory / conf).write_text(args)
       return conf
 
    def recall(self, conf: str) -> Params:
       assert "dir" in self.config
-      args = open(os.path.join(self.config["dir"],conf)).read().strip()
-      return self.parse(args.split())
+      args = (Path(self.config["dir"]) / conf).read_text()
+      params = self.parse(args.split())
+      if not self._domain:
+         return params
+      cleaned = self.clean(params)
+      if cleaned is None:
+         raise ValueError(f"Invalid parameter assignment for {conf}")
+      return cleaned
 
    def parse(self, lst: list[str]) -> Params:
       ps: Params = {}

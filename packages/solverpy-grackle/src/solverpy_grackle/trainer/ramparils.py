@@ -9,19 +9,19 @@ same grackle runner class that grackle evaluates with.
 Trainer configuration (`trainer.*` keys of the `.fly` file):
 
 - `timeout` (required), `instance_budget`: the tuner budget, as for ParamILS.
-- `wrapper` (default `grackle-ramparils`): the wrapper command.
+- `wrapper` (default the current interpreter’s wrapper module): the wrapper command.
 - `noaslr` (default `True`): run the wrapper under `setarch $(uname -m) -R`,
   which disables ASLR for the wrapper and every solver it starts (E's runhash
   is reproducible only without ASLR).
 - `cache` (default `shared`): `shared` keeps one RamParILS cache for the whole
-  grackle run (`training/ramparils.db`); `iter` gives every training its own.
+  grackle run (`solverpy_db/sqlite/ramparils-<environment>.db`); `iter` gives every training its own.
   A staged training (fixed parameters outside the tuned domain) always gets its
   own: RamParILS keys its cache on the tuned configuration only, so a shared
   cache would mix results measured under different fixed parameters.
 - `cores` (default: grackle's `cores`): RamParILS workers.
 - Every key in `SCENARIO_KEYS` (e.g. `approach`, `futell`, `run_obj`) is passed
   to RamParILS unchanged; see `ramparils.specialize` for their meaning.
-  `run_obj` defaults to `runtime`.
+  `run_obj` defaults to `runtime`. Set `trainer.penalty` to k for PAR-k.
 
 Each training writes `scenario.json`, `params.txt`, `result.json`, and
 RamParILS's `debug.log` and `errors.log` into `training/iter-NNN-CONF[/NICK]/`.
@@ -30,9 +30,11 @@ RamParILS's `debug.log` and `errors.log` into `training/iter-NNN-CONF[/NICK]/`.
 import json
 import os
 import shlex
+import sys
 from typing import Any, TYPE_CHECKING
 from os import path
 
+from ..storage import cache_path
 from .trainer import Trainer
 from .stage import StageTrainer
 from .config import TrainerConfig, Insts
@@ -42,7 +44,7 @@ if TYPE_CHECKING:
    from ..runner.config import Params
 
 SCENARIO_KEYS = (
-   "run_obj", "overall_obj", "approach",
+   "run_obj", "penalty", "overall_obj", "approach",
    "perturbation_strength", "restart_probability", "restart_failures",
    "restart_target", "restart_strength", "acceptance_tolerance", "random_probes",
    "initial_fidelity", "fidelity_step", "bound_multiplier", "pruning",
@@ -59,7 +61,7 @@ class RamparilsTrainer(Trainer):
 
    def __init__(self, runner: "GrackleRunner", config: TrainerConfig = TrainerConfig()):
       Trainer.__init__(self, runner, config)
-      self.default("wrapper", "grackle-ramparils")
+      self.default("wrapper", f"{shlex.quote(sys.executable)} -m solverpy_grackle.scripts.ramparils_wrapper")
       self.default("noaslr", True)
       self.default("cache", "shared")
       self.default("run_obj", "runtime")
@@ -86,10 +88,8 @@ class RamparilsTrainer(Trainer):
       return f"{prefix}{self.config['wrapper']} {shlex.quote(conf)}"  # type: ignore[typeddict-item]
 
    def cache_db(self, cwd: str) -> str:
-      staged = bool(self.runner.config.get("fixed"))
-      if staged or self.config.get("cache") == "iter":
-         return path.abspath(path.join(cwd, "ramparils.db"))
-      return path.abspath(path.join("training", "ramparils.db"))
+      isolated = "fixed" in self.runner.config or self.config.get("cache") == "iter"
+      return cache_path(self.runner, cwd if isolated else None)
 
    def scenario(self, state: Any, cwd: str, insts: Insts) -> dict[str, Any]:
       assert "timeout" in self.runner.config
@@ -111,6 +111,8 @@ class RamparilsTrainer(Trainer):
 
    def improve(self, state: Any, conf: str, insts: Insts, params: "Params | None" = None) -> "str | Params":
       import ramparils
+      if not getattr(ramparils, "OUTCOME", False):
+         raise RuntimeError("Grackle requires RamParILS with explicit outcome support")
       direct = params is not None
       cwd = path.join("training", "iter-%03d-%s" % (state.it, conf))
       cwd = path.join(cwd, self.runner.config["nick"]) if "nick" in self.runner.config else cwd  # type: ignore[typeddict-item]

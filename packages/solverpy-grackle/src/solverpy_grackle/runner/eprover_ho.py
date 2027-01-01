@@ -335,7 +335,6 @@ class EproverHoRunner(SolverPyRunner):
       SolverPyRunner.__init__(self, config)
       self.default_domain(EproverHoDomain)
       self.default("penalty", 1000000)
-      self.config["prefix"] = "eprover-ho-"  # type: ignore[typeddict-item]
       binary = self.config.get("ebinary") or DEFAULT_BINARY
       memory = self.config.get("memory", DEFAULT_MEMORY)  # type: ignore[call-overload]
       kwargs: dict[str, Any] = {"binary": binary}

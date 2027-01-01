@@ -1,5 +1,14 @@
-import json
-from os import path
+from copy import deepcopy
+
+from solverpy.benchmark import evaluation
+from solverpy.benchmark.db import DB as EvaluationDB, Jsons, Sqlite, Solved, Status
+from solverpy.benchmark.db.providers.sqlite import instance
+from solverpy.benchmark.path import sids
+from solverpy.report.talker.talker import Talker
+from solverpy.solver import plugins
+from solverpy.solver.plugins.db.proofs import Proofs
+from .runner.solverpy import SolverPyRunner, Quality
+from .storage import cache_prepare
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -14,36 +23,55 @@ class DB:
       self.ranking: dict[str, Any] = {}   # { inst : [conf] }
       self.runner: "GrackleRunner | None" = None
       self.rank = rank
-      self.load("cache")
+      self.bid: str = ""
 
-   def load(self, prefix):
-      f_results = "db-%s-%s.json" % (self.name,prefix)
-      if path.isfile(f_results):
-         self.results = json.load(open(f_results))
-
-   def save(self, prefix):
-      f_results = "db-%s-%s.json" % (self.name,prefix)
-      json.dump(self.results, open(f_results,"w"), indent=3, sort_keys=True)
-
-   def update(self, confs):
-      # collect (conf,inst) pairs to evaluate
-      cis = []
-      for conf in confs:
-         if conf not in self.results:
-            self.results[conf] = {}
-         for inst in self.insts:
-            if inst not in self.results[conf]:
-               cis.append((conf,inst))
-  
-      # evaluate them
-      if cis:
-         assert self.runner
-         outs = self.runner.runs(cis)
-         for ((conf,inst),result) in outs:
-            self.results[conf][inst] = result
-  
-      # udpate ranking for each instance
+   def update(self, confs: list[str]) -> None:
+      runner = self.runner
+      assert runner
+      if isinstance(runner, SolverPyRunner):
+         for sid in confs:
+            if sid not in self.results or len(self.results[sid]) < len(self.insts):
+               self.results[sid] = self.evaluate(runner, sid)
+      else:
+         # Legacy runners without a SolverPy solver.
+         missing = [(c, i) for c in confs for i in self.insts
+                    if i not in self.results.setdefault(c, {})]
+         if missing:
+            for (conf, inst), result in runner.runs(missing):
+               self.results[conf][inst] = result
       self.update_ranking(confs)
+
+   def evaluate(self, runner: SolverPyRunner, sid: str) -> dict[str, Any]:
+      params = runner.recall(sid)
+      if sids.load(sid) != runner.args(dict(sorted(params.items()))).strip():
+         raise ValueError(f"{sid} has a different strategy for {self.name}")
+      solver = deepcopy(runner._solver)
+      solver.init(plugins.db())
+      if runner.config.get("proofs") or runner.config.get("premises"):
+         solver.init([Proofs(proof=runner.config.get("proofs", False),
+                             premises=runner.config.get("premises", False))])
+      quality = Quality(runner.config["penalty"], runner.RESOURCE_KEY, solver.success)
+      filename, key = cache_prepare(runner)
+      providers = EvaluationDB([
+         Jsons.Maker(caching=True, environment=key),
+         Sqlite.Maker(filename=filename, config=runner.active(params)),
+         Solved.Maker(), Status.Maker(),
+      ])
+      try:
+         results = evaluation.run((solver, self.bid, sid), Talker(), providers,
+                                  cores=runner.config["cores"])
+      finally:
+         providers.close()
+      scores = {}
+      for problem, result in results.items():
+         key = instance(self.bid, problem)
+         if not solver.valid(result):
+            scores[key] = None
+            continue
+         values = quality(result) if "quality" not in result else result
+         scores[key] = [values["quality"], result["runtime"], result["status"],
+                        values.get("resources", 0)]
+      return scores
 
    def update_ranking(self, confs: list[str]) -> None:
       assert self.runner
@@ -81,5 +109,6 @@ class DB:
                tsumsuc += result[1]
                suc += 1
                success.add(inst)
-      return (self.name, len(success), qsumsuc/suc, tsumsuc/suc, qsum/total, tsum/total)
+      return (self.name, len(success), qsumsuc / max(suc, 1),
+              tsumsuc / max(suc, 1), qsum / max(total, 1), tsum / max(total, 1))
 

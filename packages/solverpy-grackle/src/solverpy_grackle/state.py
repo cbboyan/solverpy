@@ -1,5 +1,6 @@
 import time
-from os import path
+from solverpy.benchmark.path import bids
+from solverpy.benchmark.db.providers.sqlite import instance
 from . import log, unsolved
 from .tools import load_class, convert, parse_ini
 from .db import DB
@@ -55,20 +56,10 @@ class State:
          copy(conf, "%s.runner."%name)
          return load_class(conf["cls"])(conf)
 
-      def data(name):
-         did = ini["%s.data"%name]
-         if did.startswith("solverpy:"):
-            from solverpy.benchmark.path import bids
-            bid = did[9:]
-            insts = [path.join(bid, x) for x in bids.problems(bid)]
-         else:
-            insts = open(did).read().strip().split("\n")
-            insts = [x.strip() for x in insts]
-         return insts
-
       def setup(db):
          db.runner = runner(db.name)
-         db.insts = data(db.name)
+         db.bid = ini[db.name + ".data"].removeprefix("solverpy:")
+         db.insts = [instance(db.bid, p) for p in bids.problems(db.bid)]
 
       self.trains = DB("trains", self.rank)
       check("trains.data")

@@ -2,6 +2,7 @@ import os
 import subprocess
 from typing import Any, TYPE_CHECKING
 
+from solverpy.benchmark.path import sids
 from solverpy.solver.plugins.apply import Apply
 
 from .. import log
@@ -47,6 +48,19 @@ class SolverPyRunner(GrackleRunner):
 
    _solver: "SolverPy"
    RESOURCE_KEY = None
+
+   def name(self, params: Params, save: bool = True) -> str:
+      sid = super().name(params, save=False)
+      if save:
+         normalized = self.clean(self.active(params)) if self._domain else params
+         if normalized is None:
+            raise ValueError(f"Invalid parameter assignment for {sid}")
+         strategy = self.args(dict(sorted(normalized.items())))
+         if os.path.exists(sids.path(sid)) and sids.load(sid) != strategy.strip():
+            raise ValueError(f"{sid} already has a different strategy, choose another prefix")
+         super().name(params)
+         sids.save(sid, strategy)
+      return sid
 
    def args(self, params: Params) -> str:
       raise NotImplementedError("Abstract method `SolverPyRunner.args` not implemented.")

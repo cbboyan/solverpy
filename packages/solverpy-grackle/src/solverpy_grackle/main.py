@@ -15,11 +15,6 @@ def evaluate(state: "State", db: "DB", confs: list[str]) -> None:
    log.update(db, confs)
    db.update(confs)
    log.timestamp(state.start_time, "Evaluation done")
-   if state.it == 1:
-      db.save("init")
-
-   state.evals.save("cache")
-   state.trains.save("cache")
    log.status(state, db)
 
 def reduction(state: "State") -> None:
@@ -94,8 +89,6 @@ def improve(state: "State", candidates: list[str]) -> bool:
          log.notnew(state, new)
 
    log.finished(state)
-   state.evals.save("final")
-   state.trains.save("final")
    return False
 
 def loop(state: "State") -> "State":
