@@ -74,3 +74,49 @@ for limit in ["T10", "T60", "T300"]:
 
 - [Training an ENIGMA model](enigma-training.md) — the ML training loop
   built on top of this same evaluation pipeline.
+
+
+## Shared SQLite cache
+
+Grackle enables both caches automatically. For a standalone SolverPy job,
+use the following function with an initialized solver, a benchmark ID, a
+strategy file in `strats/<sid>` and the matching active parameter dictionary.
+Call it under a Python main guard when launching workers.
+
+```python
+from solverpy.benchmark import evaluation
+from solverpy.benchmark.db import DB, Jsons, Sqlite, Solved, Status
+from solverpy.report.talker.talker import Talker
+from solverpy.solver import plugins
+
+
+def evaluate(solver, bid, sid, active):
+   solver.init(plugins.db())
+   db = DB([
+      Jsons.Maker(caching=True),
+      Sqlite.Maker(filename="ramparils.db", config=active),
+      Solved.Maker(), Status.Maker(),
+   ])
+   try:
+      return evaluation.run((solver, bid, sid), Talker(), db, cores=2)
+   finally:
+      db.close()
+```
+
+Point RamParILS `cache_db` at `solverpy_db/sqlite/ramparils.db` and supply
+the same problem paths relative to `SOLVERPY_BENCHMARKS`. Use a separate
+root for each solver, domain and problem version. The standalone example
+leaves environment checks to the caller.
+
+Use string keys and values, fill active defaults and omit inactive parameters.
+The portable ID is the 16-digit FNV-1a 64 hash of the sorted compact UTF-8
+JSON object. Without `config`, the SID must end in the hash of a strategy
+already registered in SQLite.
+
+JSON is checked first. SQLite hits require an explicit outcome and matching
+timeout. Evaluation fills missing entries in both caches. SQLite stores
+status, outcome, runtime, cutoff, quality and optional runhash. Without a
+quality plugin, the SQLite provider uses 0 for solves and 10,000,000 otherwise.
+JSON can also hold solver statistics. Pass `required=("resources",)` to
+both makers if your analysis needs that field. Request proof files through
+the proofs plugin so a cached solve with missing artifacts gets rerun.

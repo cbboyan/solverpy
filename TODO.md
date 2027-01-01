@@ -19,7 +19,16 @@ failed tuner cannot return stale state.
 Relevant code:
 `packages/solverpy-learn/src/solverpy_learn/builder/autotune/autotune.py`.
 
+### clean
+
+Make `solverpy clean` respect `SOLVERPY_DB` and protect Grackle configuration
+sources and shared SQLite measurements. Cover custom roots and confirmation
+in CLI tests. Until then, see the backup warning in the command reference.
+
 ### dbcache
+
+Grackle now calls `DB.close()` per strategy. Apply that lifecycle to the
+learning loop and test that provider counts stay bounded across iterations.
 
 `DB.loaded` retains every provider for every `(bid, sid)` pair for the lifetime
 of the learning loop. Cached providers such as `Jsons` retain complete result
@@ -86,35 +95,6 @@ Define and test the intended partial-order behavior without returning `None`.
 Relevant code:
 `packages/solverpy/src/solverpy/solver/plugins/shell/limits.py`.
 
-### unknownstatus
-
-`SolverPy.simulate()` never recomputes a cached result whose status is
-`unknown`. `Smt` puts `unknown` in the failure set rather than the timeout set,
-so simulation takes the `result["status"] in self.statuses` branch and returns
-the cached result unchanged whenever the new limits are not strictly smaller. A
-give-up recorded at a short cutoff is therefore reused at a longer one instead
-of being re-run.
-
-This is not hypothetical: `primo` catches the shell `timeout` wrapper's
-`SIGTERM` and prints SMT-LIB-compliant `unknown` before exiting, so its
-timeouts are stored as `unknown` and never revisited. Nothing measured so far
-is affected, because the evaluations that produced the current results all set
-`force: true`.
-
-The general question is what `unknown` should mean to the cache. Different
-solvers use it for different things -- an interrupted search, an incomplete
-fragment, a resource limit -- and the answer cannot be inferred from the token.
-The safe default is to always recompute `unknown`, since the only cost is
-repeated work, whereas the present behavior silently keeps a stale give-up.
-
-Decide and document the policy, implement it in `simulate()`, and test that an
-`unknown` cached at a shorter limit is re-run at a longer one.
-
-Relevant code:
-`packages/solverpy/src/solverpy/solver/solverpy.py` (`simulate`) and
-`packages/solverpy/src/solverpy/solver/plugins/status/smt.py` (`SMT_FAILED`,
-`SMT_TIMEOUT`).
-
 ### limitlogging
 
 `Limits.__init__()` prints parsing errors directly before raising. This
@@ -173,34 +153,6 @@ Replace the defaults with `None` and initialize per instance.
 `redirect.call()` has an unreachable `raise` after an exception handler that
 already re-raises. Remove the dead code and clarify the intended
 `KeyboardInterrupt` behavior.
-
-### gaveupfastruntime
-
-`Limiter.update()` clamps `runtime` to the time limit only for timeout
-statuses (`solver.timeouts`) or when the runtime exceeds the limit. A fast
-TPTP `GaveUp` (`TPTP_FAILED`) therefore keeps its real elapsed time, e.g.
-0.02s. This is intended and must stay: `SolverPy.simulate()` reuses cached
-`GaveUp`/unknown results unchanged under equal or larger limits, which is only
-correct if `runtime` is the real elapsed time. Clamping failures to the old
-limit would make reuse under a larger limit report a wrong runtime.
-
-The pitfall is on the consumer side: found while validating a checkpoint-based
-simulation against real E prover evaluation results, where 3 of 1999 `GaveUp`
-results for one strategy kept sub-0.02s runtimes and inflated a "how many
-finished within the time limit" count derived purely from `runtime`.
-
-Any count or objective derived from `runtime` must also look at `status`
-(e.g. treat non-success as the timeout, or apply a PAR-style penalty). If a
-single penalized runtime is useful, add it as a separate helper or result
-field rather than altering `runtime`. Document this in the `Limiter` and
-`simulate()` docstrings, and add a regression test asserting that a fast
-`GaveUp` keeps its real runtime.
-
-Relevant code:
-`packages/solverpy/src/solverpy/solver/plugins/status/limiter.py` (`update`),
-`packages/solverpy/src/solverpy/solver/solverpy.py` (`simulate`), and
-`packages/solverpy/src/solverpy/solver/plugins/status/tptp.py`
-(`TPTP_FAILED`, `TPTP_TIMEOUT`).
 
 ## Features
 

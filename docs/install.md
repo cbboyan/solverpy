@@ -42,6 +42,12 @@ $ cd packages/solverpy
 $ python3 -m build
 ```
 
+For shared Grackle caches and PAR-k, use a matching source build of
+[RamParILS](https://github.com/deeper4ai/ramparils) with outcome support.
+The original 0.3.0 release predates these features. With sibling checkouts,
+run `pip install -e ../ramparils` in the same environment before installing
+Grackle. Core SolverPy uses Python's built-in SQLite support.
+
 ## ◆ Solver binaries
 
 SolverPy does not bundle any solver binaries or libraries — install them

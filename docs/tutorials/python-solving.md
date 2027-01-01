@@ -34,6 +34,13 @@ always guaranteed to contain at least `status` (`str`) and `runtime`
 print(result["status"], result["runtime"])
 ```
 
+SolverPy also records `outcome` as `solved`, `failed` or `timeout`.
+Keep the original `status` for diagnostics. A fast failure can have a
+runtime of 0.02 seconds. Under PAR10 with a five-second cutoff that costs
+50 seconds. Only a solve earns its measured runtime. Older JSON may lack
+`outcome`. SolverPy uses status when simulating those results and retries
+timeouts and ambiguous SMT `unknown` when the budget increases.
+
 💡 Call `cvc5.run(p, s)` instead of `cvc5.solve(p, s)` to get the raw solver
 output without any post-processing.
 

@@ -2,7 +2,8 @@
 
 ## Unreleased changes (2027-01-01)
 
-* feat(grackle): share evaluation and specialization caches through SolverPy [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* docs: explain shared SQLite evaluation and Grackle restarts [[details](https://github.com/cbboyan/solverpy/commit/) | [browse](https://github.com/cbboyan/solverpy/tree/)]
+* feat(grackle): share evaluation and specialization caches through SolverPy [[details](https://github.com/cbboyan/solverpy/commit/1571204) | [browse](https://github.com/cbboyan/solverpy/tree/1571204)]
 * feat(db): add a RamParILS-compatible SQLite provider and explicit outcomes [[details](https://github.com/cbboyan/solverpy/commit/7b38d19) | [browse](https://github.com/cbboyan/solverpy/tree/7b38d19)]
 * docs: update the docs site for v2.1.3 [[details](https://github.com/cbboyan/solverpy/commit/040c86e) | [browse](https://github.com/cbboyan/solverpy/tree/040c86e)]
 * docs: plan native esid support and ENIGMA specialization in Grackle [[details](https://github.com/cbboyan/solverpy/commit/959d7ff) | [browse](https://github.com/cbboyan/solverpy/tree/959d7ff)]

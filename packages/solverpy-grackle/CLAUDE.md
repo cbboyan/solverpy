@@ -22,17 +22,16 @@ Grackle is an automated system for inventing a portfolio of **good-performing an
 ## Installation (developer mode)
 
 ```bash
-export PATH=$PATH:$PWD/bin
-pip install -e .
+pip install -e ../solverpy -e ../../../ramparils -e .
 ```
 
 ## Running
 
 ```bash
-fly-grackle.py grackle.fly
+fly-grackle grackle.fly
 ```
 
-See `examples/lash/` and `examples/vampire/` for complete example setups.
+See README.md for a RamParILS scenario and restart instructions.
 
 ## Architecture Overview
 
@@ -44,17 +43,9 @@ Configuration is loaded from `.fly` files (INI-style) via `solverpy_grackle/tool
 
 ### Runner System (`solverpy_grackle/runner/`)
 
-Two-level hierarchy:
-- **`Runner`** (base): abstract `cmd()`, `process()`, `success()` interface + subprocess execution and parallel `runs()` via multiprocessing pool
-- **`GrackleRunner`** (extends Runner): adds configuration file management (`confs/` directory), SHA224-based config naming, parameter parsing/cleaning, and domain (parameter space) loading
-
-Solver-specific runners extend `GrackleRunner`:
-- `Z3Runner` — Z3 SMT solver — **the reference implementation**, uses `solverpy`
-- `LashRunner` — LASH ATP prover
-- `VampireRunner` — Vampire ATP
-- `EproverRunner` — E-Prover ATP (**outdated**: depends on `pyprove.eprover`)
-- `Cvc5Runner` — CVC5 SMT solver
-- `BitwuzlaRunner`, `Prover9Runner`, `Cvc4Runner` — less maintained
+`GrackleRunner` handles naming, parameter parsing and domains.
+`SolverPyRunner` provides the shared SolverPy evaluation path for Z3, Lash,
+Vampire, E, E-HO and CVC5. Bitwuzla and Prover9 retain the legacy pool.
 
 **All new and updated runners must use `solverpy`** (see `solverpy_grackle/runner/z3.py` as the template). The `solverpy` library lives at `~/repos/cbboyan/solverpy` (see its `CLAUDE.md` for full details) and provides solver classes for all supported provers: `solverpy.solver.atp.{lash,vampire,eprover,prover9}` and `solverpy.solver.smt.{z3,cvc5,bitwuzla}`.
 
@@ -96,7 +87,9 @@ The `solverpy` solver's `solve(instance, strategy)` runs `{cmd} {strategy} {inst
 
 - **`Trainer`** (base): abstract `improve(state, conf, insts)` → new conf name
 - **`ParamilsTrainer`**: main trainer — calls `self.runner.domain.dump()` to get the ParamILS param spec, invokes `reparamils.launch()` (Ruby script `paramils/param_ils_2_3_run.rb`), returns best params
-- **`RamparilsTrainer`** *(planned)*: replacement/alternative to `ParamilsTrainer` using **RamParILS** (`~/repos/cbboyan/ramparils`) — a parallel Rust rewrite of ParamILS with a native Python API (`pip install ramparils`). Key advantages: parallel `(config, instance)` evaluation, persistent SQLite result cache, no Ruby subprocess. API: `ramparils.specialize(strategy, scenario, cache_db, cores)` → `dict[str,str]`. The scenario dict uses the same `paramfile` format as ParamILS. Should be added as a drop-in alternative alongside the existing `ParamilsTrainer`.
+- **`RamparilsTrainer`** loads the parent SID, completes defaults and calls
+  `ramparils.specialize(strategy=strategy, scenario=scenario)` with explicit
+  problem paths, cache location, cores and tuning settings in the scenario.
 - **`Smac3Trainer`**: alternative using SMAC3 (**outdated**: uses SMAC v1 API `smac.facade.smac_ac_facade.SMAC4AC` which no longer exists in current SMAC)
 - **`StageTrainer`** / **`ParamilsStageTrainer`**: wraps ParamilsTrainer for multi-domain staged tuning — requires `runner.domain` to be a `MultiDomain`; temporarily swaps `runner.domain` to each sub-domain per stage
 
@@ -111,29 +104,19 @@ Each solver needs a domain definition:
 
 **All new and updated domains must subclass `GrackleDomain`** (or `CustomDomain`). Z3 is the reference implementation: `OptionsDomain` (`trainer/z3/options.py`) extends `GrackleDomain` directly; `TacticsDomain` (`trainer/z3/tactics.py`) extends `CustomDomain`. `ParamilsTrainer` accesses the domain only through `self.runner.domain.dump()`.
 
-**State of trainer domains** — what still needs migration to `GrackleDomain`:
+See TODO.md §4 for domain migration status and §5 for staged training.
 
-| Solver | Trainer | Domain type | Status |
-|--------|---------|-------------|--------|
-| Z3 | `ParamilsTrainer` (via runner) | `OptionsDomain(GrackleDomain)`, `TacticsDomain(CustomDomain)` | **Reference** |
-| Bitwuzla | `BitwuzlaParamilsTrainer` | Runner uses `DefaultDomain(GrackleDomain)`; trainer also has a raw-string `domain.py` | Partially migrated |
-| LASH | `LashParamilsTrainer` | Raw-string `PARAMS/CONDITIONS/FORBIDDENS` — not a GrackleDomain subclass | Needs migration |
-| Vampire | `VampireParamilsTrainer` (+ Full/Casc variants) | Raw-string, multiple variants (`domain.py`, `domain_full.py`, `domain_casc.py`) | Needs migration |
-| CVC5 | `Cvc5ParamilsTrainer` | Raw-string, multiple variants (`domain_base/regular/uf/all/domain.py`) | Needs migration |
-| CVC4 | `Cvc4ParamilsTrainer` | Raw-string `PARAMS/CONDITIONS/FORBIDDENS` | **Obsolete — mark for removal** |
-| EProver | `EproverParamilsTunerTrainer` | Tuner-managed, non-standard architecture | Needs rewrite; use `MultiDomain` for staged tuning |
+### Database and configuration identity
 
-### Database (`solverpy_grackle/db.py`, `solverpy_grackle/jsondb.py`)
+`db.py` keeps rankings and portfolio data in memory. SolverPy runners evaluate
+SIDs through `evaluation.run`. Preserve the SolverPy database across restarts.
+See README.md for JSON and SQLite reuse, environment checks and PAR-k.
 
-`db.py` tracks `results[conf][inst] = [quality, runtime, status, ...]` and `ranking[inst] = [conf, ...]` sorted by quality. `jsondb.py` adds JSON serialization, portfolio scoring, and greedy portfolio selection.
-
-On restart, rename `db-trains-init.json` → `db-trains-cache.json` to reuse initial strategy evaluations.
+Use `runner.name()` to write the active parameter pairs and translated strategy.
+The default SID is `ram-` plus the portable configuration hash. Direct wrapper
+calls still receive parameters. RamParILS never needs to resolve a SID.
 
 ## Key Design Patterns
-
-**Config naming**: Configurations are identified by `SHA224(params_string)` and stored as files in `confs/`. The prefix is runner-specific (e.g., `lash-`, `eprover-`).
-
-**Direct vs. indirect mode**: When `runner.config["direct"] = True` (default), strategy params are passed directly as a string to the solver. When `False`, a conf name (sid) is passed and the strategy is loaded from file. In the planned solverpy-based evaluation, this maps directly to the presence or absence of solverpy's `Sid` translator plugin (`solverpy.solver.plugins.db.sid.Sid`): with `Sid`, the solver receives a sid and loads the strategy from `solverpy_db/strats/`; without it, the strategy string is passed directly.
 
 **Domain loading in runners**: `GrackleRunner.__init__` calls `load_domain(cfg)` which reads `domain.*` keys from the runner config to instantiate the domain class dynamically.
 
@@ -143,10 +126,7 @@ On restart, rename `db-trains-init.json` → `db-trains-cache.json` to reuse ini
 
 ## Outdated Components
 
-- **`EproverRunner`** (`runner/eprover.py`): depends on `pyprove.eprover` and `pyprove.expres` — needs rewrite to use `solverpy.solver.atp.eprover.E`
-- **`LashRunner`**, **`VampireRunner`**, **`Cvc5Runner`**: functional but not yet migrated to `solverpy` — need rewrite following the Z3Runner pattern
 - **`Smac3Trainer`** (`trainer/smac3.py`): uses old SMAC v1 API (`SMAC4AC`, `Scenario`) that has been replaced in current SMAC versions
-- **CVC4** (`runner/cvc4.py`, `trainer/cvc4/`): **obsolete — mark for removal**
 
 ## `.fly` Configuration Reference
 

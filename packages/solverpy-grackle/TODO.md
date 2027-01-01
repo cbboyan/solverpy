@@ -1,7 +1,6 @@
 # TODO
 
-**Next priority: ENIGMA specialization (§5a), before the evaluation migration (§6).**
-Keep the current evaluation loop usable throughout.
+**Next priority is ENIGMA specialization (§5a).** Evaluation now uses SolverPy (§6).
 
 ## 1. Remove CVC4
 
@@ -54,18 +53,13 @@ Removed `domains()` overrides from all paramils trainers — they now use the ba
 
 ## 5. Add RamParILS trainer
 
-Add `grackle/trainer/ramparils.py` as a drop-in alternative to `ParamilsTrainer`:
-- Use `ramparils.specialize(strategy, scenario, cache_db, cores)` Python API
-- Same interface as `ParamilsTrainer` (`improve(state, conf, insts)`)
-- Add `RamparilsStageTrainer` alongside `ParamilsStageTrainer`
-
 - [x] Add `grackle/trainer/ramparils.py` — `RamparilsTrainer`, `RamparilsStageTrainer`
-- [x] Add `bin/grackle-ramparils-wrapper.py` — algo wrapper using `#%# RamParIls #%#` result format
+- [x] Add `src/solverpy_grackle/scripts/ramparils_wrapper.py` — algo wrapper using `#%# RamParIls #%#` result format
 - [x] Add `ramparils` to `pyproject.toml` dependencies
 - [x] Port `RamparilsTrainer` to the RamParILS 0.3 API: `specialize(strategy, scenario)`,
   with `cache_db`, `cores`, logs and tuning options as scenario keys (passthrough list
   `SCENARIO_KEYS`); per-iteration cache for staged training (the cache key ignores `fixed`)
-- [x] Wrapper speaks the 0.3 protocol: `--version` answer with `supports: version runhash`,
+- [x] Wrapper reports measured runtime and outcome with `supports: version runhash outcome`,
   runhash on the result line, `UNKNOWN` (never silence) on any failure, shell-quoted
   runner JSON, optional `setarch -R` prefix (`noaslr`, on by default)
 - [x] Tests: trainer/wrapper unit tests plus end-to-end runs through the real
@@ -82,7 +76,7 @@ Add `grackle/trainer/ramparils.py` as a drop-in alternative to `ParamilsTrainer`
 - [x] Handle partially evaluated configurations in `DB.status()` and failed
   evaluations in unsolved selection.
 - [ ] `grackle-ramparils` entry point: test it installed (the tests use `python -m`)
-- [ ] Scale: grackle's JSON DBs and `attention` dict for ~100k instances (see 6e)
+- [x] Pass `trainer.penalty` through for runtime scoring. See §6 for scale tests.
 
 ## 5a. ENIGMA specialization (highest priority)
 
@@ -184,79 +178,27 @@ rank it as usual. The child can itself be specialized again.
   heuristic survives, and compare the emitted CLI and esid schedules.
   Check that existing RamParILS and ParamILS scenarios still run.
 
-## 6. Migrate evaluation to solverpy
+## 6. SolverPy evaluation and shared caching
 
-Replace the current `Runner.runs()` multiprocessing pool with solverpy's evaluation pipeline
-(`solverpy.benchmark.evaluation`).  Evaluation moves from `Runner.runs()` into `main.py`
-directly.  The grackle `DB` class is kept but backed by `solverpy_db/` instead of JSON files.
-
-### 6a. `Apply` solverpy plugin + `plugin()` in grackle
-
-Add `Apply(fn: Result -> dict)` to **solverpy** (`solverpy/solver/plugins/apply.py`) — a
-generic `Decorator` whose `update()` calls `fn(result)` and merges the returned dict into
-`result`.  Useful beyond grackle for any caller wanting to compute and store derived result
-keys.  Export from `solverpy/solver/plugins/__init__.py`.
-
-In grackle, add `SolverPyRunner.plugin()` which extracts all needed data as plain
-primitives — `penalty` (int), `resource_key` (str|None), `success` (frozenset[str]) — and
-returns a single `Apply` instance whose function holds only those primitives (no runner
-reference).  It is a `Quality` instance, not a lambda: a lambda never pickles, which
-broke every pool evaluation (`tests/test_runner_pickle.py`).  Subclasses override
-`plugin()` for custom logic.
-
-Add `SolverPyRunner.setup(solver)` which stores the solver and calls
-`solver.init([self.plugin()])` to attach the plugin last (after all built-in plugins
-have already populated `status`, `runtime`, etc.).  Concrete runners call `setup()`
-instead of assigning `self._solver` directly.
-
-`run()` now reads `result["quality"]` and `result["resources"]` directly from the result
-dict instead of computing them inline.
-
-- [x] Add `solverpy/solver/plugins/apply.py` — `Apply(Decorator)` with `fn: Result -> dict`
-- [x] Export `Apply` from `solverpy/solver/plugins/__init__.py`
-- [x] Add `plugin()` and `setup()` to `SolverPyRunner`
-- [x] Update concrete runners to call `setup()` instead of `self._solver = ...`
-
-### 6b. `solverpy_db/confs` and `solverpy_db/strats`
-
-The current `confs/` directory moves into `solverpy_db/confs/`.  A parallel
-`solverpy_db/strats/` directory holds the translated solver strategy strings.  Both use the
-same SHA224 hash as the filename.  `GrackleRunner.name()` writes to `solverpy_db/confs/`;
-`SolverPyRunner` writes the strategy string to `solverpy_db/strats/` when saving a conf.
-
-### 6c. Move evaluation into `main.py`
-
-Remove `Runner.runs()` from `runner.py`.  In `main.py`, replace `db.update(confs)` with a
-loop over confs calling `evaluation.run((runner._solver, bid, conf), talker, solverpy_db,
-cores)`.  The conf hash serves as `sid`; `bid` comes from the `.fly` config.
-
-### 6d. Use solverpy bids directly in `.fly` config
-
-`trains.data` / `evals.data` are now plain paths passed to `bids.problems()` — same as
-solverpy's bid resolution (path relative to `SOLVERPY_BENCHMARKS`; can be a directory or a
-file listing problem paths).  Drop the `solverpy:` prefix — it is no longer needed.  Existing
-`.fly` files only need the prefix removed; file-list paths continue to work unchanged.
-
-### 6e. Rewrite `DB` to use solverpy_db providers
-
-After each `evaluation.run()` call, populate `DB.results[conf][inst]` by reading back
-`{quality, runtime, status, resources}` from solverpy_db.  Remove `DB.save()` / `DB.load()`
-(JSON files); persistence is handled by solverpy_db providers.  `DB.update_ranking()`,
-`DB.mastered()` retain their ranking semantics. Extend status reporting as below.
-
-- [ ] Move `confs/` into `solverpy_db/confs/`; write strategy strings to `solverpy_db/strats/`
-- [ ] Move evaluation loop from `Runner.runs()` / `DB.update()` into `main.py`
-- [ ] Drop `solverpy:` prefix in `state.py:data()`; pass bid directly to `bids.problems()`
-- [ ] Rewrite `DB` to read results from solverpy_db providers; remove JSON save/load
+- [x] Compute quality with the picklable `Quality` callback and SolverPy `Apply` plugin.
+- [x] Resolve benchmark IDs and lists through SolverPy. Keep the optional
+  `solverpy:` prefix. Pass explicit problem paths to RamParILS.
+- [x] Save canonical active parameters in `confs/<sid>` and translated options
+  in `strats/<sid>`. Complete defaults for the tuner.
+- [x] Evaluate SolverPy runners through `evaluation.run` with JSON, SQLite,
+  status and solved providers. Close providers after each strategy.
+- [x] Test evaluation, specialization and restart against a shared cache.
+  Record and verify the environment description. Isolate staged searches.
+- [ ] Migrate the remaining legacy runners (Bitwuzla and Prover9).
 
 ### Migration regression checks
 
 - [ ] Resume on a larger benchmark, evaluate missing pairs and exclude
   incomplete configurations from status. Report current portfolio coverage
   separately from coverage including inherited cached configurations.
-- [ ] Distinguish missing results from failed evaluations. Treat failures as
+- [x] Distinguish missing results from failed evaluations. Treat failures as
   unsolved and preserve feature-based nearest-unsolved selection.
-- [ ] Support optional premise collection through solverpy plugins. Check
+- [x] Support optional premise collection through solverpy plugins. Check
   that a cached score alone cannot satisfy a request for proof data.
 - [ ] Measure memory and persistence costs at 100k instances, including
   `attention` and rankings. The 10k runs only establish the smaller scale.
@@ -327,5 +269,5 @@ Key types: `params: dict[str, list[str]]`, `defaults: dict[str, str]`,
 
 ## 10. Documentation
 
-- Docs will be unified with solverpy's existing `mkdocs` site (same pattern as `solverpy-learn`)
+- [x] Document SID generation, cache layout, restarts and PAR-k in the README and SolverPy guide.
 - Add docstrings and integrate into solverpy's `mkdocs-build.sh` / `mkdocs-deploy.sh` workflow

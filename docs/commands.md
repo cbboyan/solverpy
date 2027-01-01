@@ -64,9 +64,14 @@ Every run writes into `solverpy_db/` (path overridable via `SOLVERPY_DB`):
 
 ## ◆ `solverpy clean`
 
-Delete every subdirectory of `solverpy_db/` except `strats/` (i.e. clear
-cached results, logs, and outputs, but keep your strategy files). Prompts
-for confirmation unless `-y`/`--yes`/`-f`/`--force` is given.
+This command removes every subdirectory of the current directory's
+`solverpy_db/` except `strats/`. It ignores `SOLVERPY_DB`. It prompts for
+confirmation unless given `-y`, `--yes`, `-f` or `--force`.
+
+**Back up Grackle's `confs/` and `sqlite/` first.** Cleaning also deletes
+the original parameter assignments and specialization results. For an
+independent run, point `SOLVERPY_DB` at a fresh root and copy in the
+required inputs.
 
 ## ◆ `solverpy report FILE.md [-o FILE.html]`
 

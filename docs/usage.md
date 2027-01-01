@@ -1,5 +1,9 @@
 # 🧭 Usage
 
+For [shared SQLite caching](tutorials/python-evaluation.md#shared-sqlite-cache)
+and [Grackle runs](https://github.com/cbboyan/solverpy/tree/main/packages/solverpy-grackle),
+keep the database directory across restarts.
+
 ## ◆ Bootstrap a project
 
 ```sh

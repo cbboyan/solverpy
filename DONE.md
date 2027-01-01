@@ -1,5 +1,15 @@
 # DONE
 
+## Shared evaluation cache and result semantics
+
+- Added the optional RamParILS-compatible SQLite provider and per-strategy
+  provider cleanup. Grackle uses JSON and SQLite together (see its README).
+- Preserved measured runtime for fast failures. Use `outcome` to count solves
+  and derive PAR-k. A fast `GaveUp` is still a failure.
+- Simulation retries timeouts and ambiguous SMT `unknown` with more resources.
+  Legacy JSON remains readable. Synthetic timeouts do not carry run hashes.
+- Requested proofs and premises must exist before a solved cache hit suffices.
+
 ## Setup/Evalset Refactor Regressions ✓
 
 The learning-loop refactor that split `Setup` and `Evalset` ownership was

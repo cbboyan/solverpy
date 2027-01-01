@@ -9,6 +9,10 @@ need more control.
 📖 **Full documentation, install instructions, and step-by-step tutorials:
 https://cbboyan.github.io/solverpy/**
 
+On `main`, [Grackle](packages/solverpy-grackle/README.md) shares evaluation
+results with RamParILS. See the [SQLite example](docs/tutorials/python-evaluation.md)
+for standalone use.
+
 ## Packages
 
 This repository is a monorepo of three packages, each installable from PyPI

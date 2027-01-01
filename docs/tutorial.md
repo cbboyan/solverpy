@@ -57,12 +57,14 @@ result = cvc5.solve("myproblem.smt2", "--enum-inst") # problem and strategy
 _Strategies_ are solver-specific, typically command line options as a string.
 
 ☕ The _result_ is a dictionary guaranteed to contain at least two keys: `status` as a string
-and `runtime` in seconds, apart from solver-specific keys.
+and `runtime` in seconds, apart from solver-specific keys. New SolverPy
+results include `outcome` (`solved`, `failed`, `timeout`). Count successes
+with `outcome`, since failures can finish quickly.
 
 ### 🔧 Benchmark evaluation
 
 SolverPy provides dataclass [`Setup`][solverpy.setups.setup] that describes the evaluation configuration.
-It auromatically connects to database [`DB`][solverpy.benchmark.db.db] to store results, by default, using the [`Jsons`][solverpy.benchmark.db.providers.jsons] provider.
+It automatically connects to database [`DB`][solverpy.benchmark.db.db] to store results, by default, using the [`Jsons`][solverpy.benchmark.db.providers.jsons] provider.
 
 
 <div class="image-container">
@@ -219,7 +221,7 @@ You will see the progress of the experiments on the screen.  Once finished, you 
 | `log` | Console log for each `solverpy` experiment run. |
 | `outputs` | Raw solver output files for each solver run (only if selected). |
 
-Now run the script again and notice that it finished much faster.  It is because the cached results were reused and no solvers were actually launched.  So be careful and always clean the database if you want to force recompute.  Simply delete all the directories in `solverpy_db` except `strats` (see the script `clean_db.sh` in the [example archive](https://github.com/cbboyan/solverpy/raw/main/docs/example.tar.gz)).
+Now run the script again and notice that it finished much faster.  It is because the cached results were reused and no solvers were actually launched.  See the [clean command](commands.md) before clearing a shared database.
 
 
 

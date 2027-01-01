@@ -16,6 +16,12 @@ $ pip install solverpy
 See [Install](install.md) for other ways to install SolverPy (from source,
 solver binaries, `solverpy-learn`).
 
+## On main (unreleased)
+
+[Evaluation](tutorials/python-evaluation.md#shared-sqlite-cache) can reuse
+RamParILS measurements. Grackle uses both JSON and SQLite. Solver results
+carry an explicit outcome so a fast failure counts as unsolved under PAR-k.
+
 ## 🎁 What SolverPy gives you
 
 - A single `solverpy` command that runs an experiment described by a YAML
